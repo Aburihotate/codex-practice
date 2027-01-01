@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<title>ぽとん アプリプレビュー</title>
+<meta name="claude:search" content="排便記録アプリ「ぽとん」の操作できるプレビュー。iOS版とAndroid版を並べて触れる。便の形を横に送って選び、1回押すと記録できる。カレンダー、ふりかえりのグラフ、医師に見せるまとめを備える。黄色い地に2台のスマートフォンが並び、下にAppleの8つの設計原則と7つの観点の対応を載せた、アプリのモックアップ兼プロトタイプ。">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@800&display=swap">
+<style>
+:root{color-scheme:light dark;--field:light-dark(#FFC93C,#2E2009);--bg:light-dark(#fff,#15100B);--ink:light-dark(#2A1A0E,#FBF4EA);--ink2:light-dark(#5E410F,#E2C78D);--soft:light-dark(#6F6056,#BBAC9C);--line:light-dark(#E4DED7,#3A2F24);--mark:light-dark(#FFC93C,#FFC93C)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 -apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;overflow-x:clip}
+h1,h2{font-family:"M PLUS Rounded 1c","Hiragino Maru Gothic ProN",sans-serif;font-weight:800;line-height:1.15;margin:0;text-wrap:balance}
+h1{font-size:clamp(36px,5vw,52px)}h2{font-size:clamp(26px,3.4vw,36px)}p{margin:0}
+header,section{padding-inline:max(16px,calc((100% - 1160px)/2))}
+header{background:var(--field);padding-block:clamp(20px,3vw,44px) 56px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:36px;align-items:center}
+.intro{display:grid;gap:14px;max-width:22em}.intro p{color:var(--ink2)}
+.try{margin:6px 0 0;padding:0;list-style:none;display:grid;gap:10px}
+.try li{padding-left:16px;position:relative}.try li:before{content:"";position:absolute;left:0;top:.62em;width:7px;height:7px;border-radius:50%;background:var(--ink)}
+small{font-size:13px;color:var(--ink2)}
+.devices{display:flex;gap:28px}figure{margin:0;display:grid;gap:10px;justify-items:center}figcaption{font-weight:600}
+.phone{position:relative;width:368px;height:min(796px,calc(100vh - 110px));min-height:640px;background:#17130f;padding:9px;border-radius:56px;box-shadow:0 0 0 1.5px #6b6158,0 26px 50px -14px rgba(42,26,14,.5)}
+.android .phone{border-radius:40px;padding:7px}
+iframe{display:block;width:100%;height:100%;border:0;border-radius:47px;background:var(--field)}.android iframe{border-radius:33px}
+.stat{position:absolute;left:9px;right:9px;top:9px;height:50px;padding:0 30px;display:flex;justify-content:space-between;align-items:center;font-size:15px;font-weight:600;pointer-events:none}
+.stat i{position:absolute;left:50%;top:11px;width:104px;height:29px;margin-left:-52px;border-radius:16px;background:#000}
+.android .stat{top:7px;height:38px;padding:0 24px;font-size:14px;font-weight:500}.android .stat i{width:19px;height:19px;margin-left:-9px;top:10px}
+.home{position:absolute;left:50%;bottom:16px;width:128px;height:5px;margin-left:-64px;border-radius:3px;background:var(--ink);pointer-events:none}.android .home{width:104px;height:4px;margin-left:-52px;bottom:14px}
+.sw{display:none;background:light-dark(#F3B51F,#46320F);border-radius:14px;padding:4px;width:min(368px,100%)}
+.sw button{flex:1;min-height:44px;font:inherit;font-weight:600;border:0;border-radius:11px;background:none;color:var(--ink);cursor:pointer}.sw button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+section{padding-block:clamp(40px,5vw,72px) 0}section:last-of-type{padding-bottom:72px}
+section>p{color:var(--soft);max-width:44em;margin-top:10px}
+dl{margin:26px 0 0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:48px}
+dl div{display:grid;grid-template-columns:8.5em minmax(0,1fr);gap:16px;padding:16px 0;border-top:1px solid var(--line)}
+dt{font-weight:700}dt span{display:block;font-weight:400;font-size:13px;color:var(--soft)}dd{margin:0}
+@media(max-width:1180px){header{grid-template-columns:minmax(0,1fr);justify-items:center;gap:22px}.intro{max-width:44em;width:100%}.try{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:28px}}
+@media(max-width:800px){.sw{display:flex}.devices figure:not(.on){display:none}.devices{width:100%;justify-content:center}figcaption{display:none}dl{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:480px){header{padding:10px 0 14px;grid-template-columns:auto minmax(0,1fr);gap:10px 18px}.intro{display:contents}.intro .try,.intro .lead{display:none}h1{font-size:26px;padding-left:16px}.sw{width:calc(100% - 16px);justify-self:start}.devices{grid-column:1/-1}.intro small{grid-column:1/-1;order:9;padding-inline:16px}.devices figure{width:100%}.phone,.android .phone{width:100%;height:calc(100svh - 76px);min-height:560px;border-radius:0;padding:0;background:none;box-shadow:none}iframe,.android iframe{border-radius:0}.stat,.home{display:none}dl div{grid-template-columns:minmax(0,1fr);gap:4px}}
+</style></head><body>
+<header>
+  <div class="intro">
+    <h1>ぽとん</h1>
+    <p class="lead">形を合わせて、1回押すだけの排便記録。どちらの端末も、実際のアプリのコードがそのまま動いています。</p>
+    <ul class="try">
+      <li>絵を横に送るか、つまみを動かして形を選ぶ</li>
+      <li>「記録する」を押す。「くわしく」で色や量を足す</li>
+      <li>カレンダーの日付を押して、さかのぼる</li>
+      <li>ふりかえりから「医師に見せるまとめ」を開く</li>
+    </ul>
+    <small>過去の記録はサンプルです。入力した内容は、このブラウザーの中にだけ残ります。</small>
+  </div>
+  <div class="sw" role="group" aria-label="端末"><button id="sw-ios" aria-pressed="true">iOS</button><button id="sw-android" aria-pressed="false">Android</button></div>
+  <div class="devices" id="devices">
+    <figure class="ios on"><div class="phone"><iframe title="iOS版ぽとん"></iframe><div class="stat"><span class="clock"></span><i></i><span>100%</span></div><div class="home"></div></div><figcaption>iOS</figcaption></figure>
+    <figure class="android"><div class="phone"><iframe title="Android版ぽとん"></iframe><div class="stat"><span class="clock"></span><i></i><span>100%</span></div><div class="home"></div></div><figcaption>Android</figcaption></figure>
+  </div>
+</header>
+<section>
+  <h2>8つの設計原則を、画面のどこに入れたか</h2>
+  <p>AppleがWWDC26とHuman Interface Guidelinesで示した8原則です。</p>
+  <dl id="p8"></dl>
+</section>
+<section>
+  <h2>直感的に使えるかを、7つの観点で見る</h2>
+  <p>Appleの公式資料に「7つの観点」という一覧は見つかりませんでした。ここではWWDC17の講演「Essential Design Principles」で扱われた概念から、直感性に関わる7つを選んでいます。別の一覧をお持ちなら差し替えます。</p>
+  <dl id="p7"></dl>
+</section>
+<script>
+{
+  const P8 = [
+    ['目的','Purpose','開いた画面が、そのまま記録する画面。最初に出るのは「前回からの時間」だけです。'],
+    ['主体性','Agency','色や量はすべて任意。記録も削除も、その場で取り消せます。'],
+    ['責任','Responsibility','アカウント不要で、端末の外へ送りません。血や黒い色には、診断せずに受診の目安を出します。'],
+    ['親しみ','Familiarity','タブ、シート、日時の選択は、それぞれのOSで見慣れた形に合わせています。'],
+    ['柔軟性','Flexibility','読み上げ、文字の拡大、動きの軽減、暗い画面、キーボード操作を考えて作っています。'],
+    ['シンプルさ','Simplicity','主なボタンは1つ。くわしい項目は、必要な人が開いたときに出ます。'],
+    ['クラフト','Craft','7つの形を1つずつ描き、選んだ色がカレンダーの絵にも反映されます。'],
+    ['喜び','Delight','記録すると、選んだ形がぽとんと落ちます。紙吹雪はありません。'],
+  ];
+  const P7 = [
+    ['案内','Wayfinding','いまいる場所がタブと見出しでわかり、どの画面からも1回で戻れます。'],
+    ['フィードバック','Feedback','形が変わるたびに振動し(実機のみ)、記録するとボタンの文字が変わります。'],
+    ['見えること','Visibility','隣の形が両端に少し見えるので、横に送れることに気づけます。'],
+    ['一貫性','Consistency','形の絵は、選ぶとき、カレンダー、グラフのどこでも同じです。'],
+    ['メンタルモデル','Mental models','番号を覚える必要はありません。見たままの形を選びます。'],
+    ['近さ','Proximity','形、つまみ、記録ボタンを親指の届く範囲に縦に並べました。'],
+    ['対応づけ','Mapping','左がかたく、右がやわらかい。つまみの位置が、そのままかたさになります。'],
+  ];
+  const fill = (id, a) => document.getElementById(id).innerHTML = a.map(([j, e, d]) => `<div><dt>${j}<span>${e}</span></dt><dd>${d}</dd></div>`).join('');
+  fill('p8', P8); fill('p7', P7);
+
+  const root = document.documentElement, mq = matchMedia('(prefers-color-scheme: dark)');
+  const theme = () => root.dataset.theme || (mq.matches ? 'dark' : 'light');
+  const frames = [...document.querySelectorAll('iframe')];
+  const framed = innerWidth > 480 ? 1 : 0;
+  frames.forEach((f, i) => f.src = `app.html#preview=1&os=${i ? 'android' : 'ios'}&theme=${theme()}&frame=${framed}`);
+  const send = () => frames.forEach((f) => f.contentWindow?.postMessage({ theme: theme() }, '*'));
+  new MutationObserver(send).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
+  mq.addEventListener('change', send);
+
+  const clock = () => { const d = new Date(); document.querySelectorAll('.clock').forEach((c) => c.textContent = `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`); };
+  clock(); setInterval(clock, 10000);
+
+  const figs = document.querySelectorAll('figure'), btns = document.querySelectorAll('.sw button');
+  btns.forEach((b, i) => b.addEventListener('click', () => {
+    btns.forEach((x, j) => x.setAttribute('aria-pressed', i === j));
+    figs.forEach((x, j) => x.classList.toggle('on', i === j));
+  }));
+}
+</script></body></html>
