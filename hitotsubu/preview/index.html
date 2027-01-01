@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="ja" data-light="morning"><head><meta charset="utf-8">
+<title>ひとつぶ アプリプレビュー</title>
+<meta name="claude:search" content="排便記録アプリ「ひとつぶ」の操作できるプレビュー。画面の中央のつぶを左右にこねてかたさを合わせ、記録するとガラスのうつわに1つずつ積もる。iOS版とAndroid版を並べて触れ、朝、昼、夕、夜の光を切り替えられる。淡い空色や珊瑚色のグラデーションを背景に、設計の8原則と美しさの7観点の対応も載せたアプリのモックアップ兼プロトタイプ。">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap">
+<style>
+:root{--top:#F6CDBF;--bot:#FDF0EA;--ink:#2C2033;--ink2:#56425A;--line:#2C203326;--on:#fff;color-scheme:light}
+[data-light=day]{--top:#BFDCE3;--bot:#F1F6F3}[data-light=evening]{--top:#E0A3A4;--bot:#F8D8C2;--ink2:#4A3650}
+[data-light=night]{--top:#221C3A;--bot:#100E1D;--ink:#F7EFF3;--ink2:#BFB0C6;--line:#ffffff26;--on:#2C2033;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bot);color:var(--ink);font:500 16px/1.75 "Zen Kaku Gothic New","Hiragino Sans",sans-serif;overflow-x:clip}
+h1,h2,p{margin:0}h1,h2{font-weight:400;line-height:1.2;letter-spacing:-.01em;text-wrap:balance}h1{font-size:clamp(40px,5.4vw,52px)}h2{font-size:clamp(28px,3.6vw,40px)}
+header,section{padding-inline:max(20px,calc((100% - 1160px)/2))}
+header{background:linear-gradient(var(--top),var(--bot));padding-block:clamp(20px,3vw,48px) 64px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:40px;align-items:center}
+.intro{display:grid;gap:16px;max-width:21em}.intro p,small{color:var(--ink2)}small{font-size:13px}
+.try{margin:0;padding:0;list-style:none}.try li{padding:10px 0;border-top:1px solid var(--line)}.try li:last-child{border-bottom:1px solid var(--line)}
+.pick{display:flex;gap:4px;border:0;margin:0;padding:0;width:min(372px,100%)}
+.pick button{flex:1;min-height:46px;border:1.5px solid transparent;border-radius:16px;font:inherit;font-weight:700;background:none;color:var(--ink);cursor:pointer}
+.pick button[aria-pressed=true]{background:var(--ink);color:var(--on)}button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.os{display:none}
+.devices{display:flex;gap:28px}figure{margin:0;display:grid;gap:12px;justify-items:center}figcaption{font-weight:700}
+.phone{position:relative;width:372px;height:min(800px,calc(100vh - 104px));min-height:660px;background:#19151f;padding:9px;border-radius:57px;box-shadow:0 0 0 1.5px #7d7388,0 34px 60px -20px rgba(44,32,51,.5)}
+.android .phone{border-radius:40px;padding:7px}iframe{display:block;width:100%;height:100%;border:0;border-radius:48px;background:var(--top)}.android iframe{border-radius:33px}
+.stat{position:absolute;inset:9px 9px auto;height:50px;padding:0 32px;display:flex;justify-content:space-between;align-items:center;font-size:15px;font-weight:700;pointer-events:none}
+.stat i{position:absolute;left:50%;top:11px;width:104px;height:29px;margin-left:-52px;border-radius:16px;background:#000}
+.android .stat{inset:7px 7px auto;height:38px;padding:0 24px;font-size:14px}.android .stat i{width:19px;height:19px;margin-left:-9px;top:10px}
+.home{position:absolute;left:50%;bottom:16px;width:128px;height:5px;margin-left:-64px;border-radius:3px;background:var(--ink);pointer-events:none}.android .home{width:104px;height:4px;margin-left:-52px;bottom:14px}
+section{padding-block:clamp(32px,4vw,56px)}section:last-of-type{padding-bottom:88px}section>p{color:var(--ink2);margin-top:12px;max-width:40em}
+dl{margin:28px 0 0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:56px}
+dl div{display:grid;grid-template-columns:9.5em minmax(0,1fr);gap:16px;padding:20px 0;border-top:1px solid var(--line)}
+dt{font-weight:700;font-size:18px;line-height:1.5}dd{margin:0}dd span{display:block;color:var(--ink2);font-size:14px}
+@media(max-width:1180px){header{grid-template-columns:minmax(0,1fr);justify-items:center;gap:24px}.intro{max-width:44em;width:100%}.try{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 24px}.try li{border-bottom:1px solid var(--line)}}
+@media(max-width:800px){.os{display:flex}.devices figure:not(.on){display:none}.devices{width:100%;justify-content:center}figcaption{display:none}dl{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:480px){header{padding:8px 0 20px;gap:4px 8px;grid-template-columns:auto minmax(0,1fr);background:var(--top)}.intro{display:contents}.intro p,.try{display:none}h1{font-size:24px;padding-left:20px;font-weight:500}.os{padding-right:12px}.light{grid-column:1/-1;order:8;padding:14px 20px 0;width:100%}.intro small{grid-column:1/-1;order:9;padding:0 20px}.devices{grid-column:1/-1;order:3}.devices figure{width:100%}.phone,.android .phone{width:100%;height:calc(100svh - 62px);min-height:580px;border-radius:0;padding:0;background:none;box-shadow:none}iframe,.android iframe{border-radius:0}.stat,.home{display:none}dl div{grid-template-columns:minmax(0,1fr);gap:4px}}
+</style></head><body>
+<header>
+  <div class="intro">
+    <h1>ひとつぶ</h1>
+    <p>つぶをこねて、うつわに落とす。それだけで続く排便記録です。</p>
+    <ul class="try"><li>つぶを左右にこねる</li><li>下へ引いて放すか、「記録する」を押す</li><li>うつわを押して、これまでを見る</li></ul>
+    <div class="pick light" role="group" aria-label="光" id="light"><button id="l-morning" data-l="morning">朝</button><button id="l-day" data-l="day">昼</button><button id="l-evening" data-l="evening">夕</button><button id="l-night" data-l="night">夜</button></div>
+    <small>過去の記録はサンプルです。入力した内容は、このブラウザーの中にだけ残ります。</small>
+  </div>
+  <div class="pick os" role="group" aria-label="端末" id="os"><button id="o-ios" aria-pressed="true">iOS</button><button id="o-android" aria-pressed="false">Android</button></div>
+  <div class="devices">
+    <figure class="ios on"><div class="phone"><iframe title="iOS版ひとつぶ"></iframe><div class="stat"><span class="clock"></span><i></i><span>100%</span></div><div class="home"></div></div><figcaption>iOS</figcaption></figure>
+    <figure class="android"><div class="phone"><iframe title="Android版ひとつぶ"></iframe><div class="stat"><span class="clock"></span><i></i><span>100%</span></div><div class="home"></div></div><figcaption>Android</figcaption></figure>
+  </div>
+</header>
+<section><h2>体験をつくる、8つの原則</h2><dl id="p8"></dl></section>
+<section><h2>美しさを磨く、7つの観点</h2><dl id="p7"></dl></section>
+<script>
+{
+  const P8 = [
+    ['目的','何のために存在するのかが明確である','開くと、つぶとうつわだけがあります。入れることが、このアプリの目的そのものです。'],
+    ['主体性','ユーザーが自分の意思で操作できる','こねる、点を押す、引いて落とす、ボタンで記録する。やりやすい方法を選べ、あとから取り消せます。'],
+    ['責任','プライバシーや安全、信頼を守る','記録は端末の中だけ。画面に生々しい絵を出さず、気になる色には受診の目安を添えます。'],
+    ['親しみやすさ','これまでの経験から直感的に操作できる','粘土をこねる、石を器に落とす。だれもが手で知っている動きです。'],
+    ['柔軟性','人それぞれの習慣や利用環境に適応する','読み上げ、キーボード、動きの軽減に対応。端末がダークなら、いつも夜の光になります。'],
+    ['シンプルさ','不要なものを削ぎ落とし、本質を際立たせる','タブをなくし、画面は「いま」と「これまで」の2つ。うつわが入り口を兼ねます。'],
+    ['作り込み','細部まで意図を持って丁寧に仕上げる','形は7枚の絵ではなく、1つの面が連続して変わります。途中で止めても、その形で描かれます。'],
+    ['喜び','使うこと自体に心地よさや喜びがある','落ちたつぶが、ほかのつぶに当たって、居場所を見つけて止まります。'],
+  ];
+  const P7 = [
+    ['タイポグラフィ','書体・サイズ・太さ・字間・情報の階層が美しいか','Zen Kaku Gothic New、基本の5段階。大きい文字ほど細くし、いちばん大きいのは「前回から」の時間です。'],
+    ['余白','配置や間隔に心地よいリズムがあるか','主な間隔は8の倍数。つぶのまわりを広く空け、線や箱で区切りません。'],
+    ['色彩','配色に意味と調和があり、洗練されているか','かたいは果実の紫、ふつうは珊瑚、やわらかいは水の色。色がそのまま状態を伝えます。'],
+    ['素材感','光・影・透明感・奥行きに自然さと上質さがあるか','光はいつも左上から。かたいつぶはつやを抑え、やわらかいつぶは光を通し、ガラスには縁と厚みがあります。'],
+    ['動き','アニメーションや操作への反応が自然で心地よいか','かたいつぶは小さく速く、やわらかいつぶは大きくゆっくり揺れます。うつわの中は、重さと衝突を計算しています。'],
+    ['一貫性','細部まで統一された世界観があるか','カレンダーも、内わけの図も、時間帯も、すべて同じつぶでできています。'],
+    ['愛着','使うほどに好きになり、また開きたくなるか','つぶの模様は1つずつ違います。月ごとのうつわが棚に並び、光は時間で変わります。'],
+  ];
+  const fill = (id, a) => document.getElementById(id).innerHTML = a.map(([j, q, d]) => `<div><dt>${j}</dt><dd>${d}<span>${q}</span></dd></div>`).join('');
+  fill('p8', P8); fill('p7', P7);
+
+  const root = document.documentElement, mq = matchMedia('(prefers-color-scheme: dark)');
+  const dark = () => root.dataset.theme ? root.dataset.theme === 'dark' : mq.matches;
+  const frames = [...document.querySelectorAll('iframe')], lb = [...document.querySelectorAll('#light button')];
+  const set = (l) => {
+    root.dataset.light = l;
+    lb.forEach((b) => b.setAttribute('aria-pressed', b.dataset.l === l));
+    frames.forEach((f) => f.contentWindow?.postMessage({ light: l }, '*'));
+  };
+  const first = dark() ? 'night' : 'morning', framed = innerWidth > 480 ? 1 : 0;
+  frames.forEach((f, i) => f.src = `app.html#preview=1&os=${i ? 'android' : 'ios'}&theme=${first}&frame=${framed}`);
+  set(first);
+  lb.forEach((b) => b.addEventListener('click', () => set(b.dataset.l)));
+  const follow = () => set(dark() ? 'night' : 'morning');
+  new MutationObserver(follow).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
+  mq.addEventListener('change', follow);
+
+  const clock = () => { const d = new Date(); document.querySelectorAll('.clock').forEach((c) => c.textContent = `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`); };
+  clock(); setInterval(clock, 10000);
+  const figs = document.querySelectorAll('figure'), ob = document.querySelectorAll('#os button');
+  ob.forEach((b, i) => b.addEventListener('click', () => {
+    ob.forEach((x, j) => x.setAttribute('aria-pressed', i === j));
+    figs.forEach((x, j) => x.classList.toggle('on', i === j));
+  }));
+}
+</script></body></html>
