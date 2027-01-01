@@ -2,76 +2,120 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, BackHandler, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { ConfirmHost } from './src/components/Confirm';
+import { confirm, ConfirmHost } from './src/components/Confirm';
 import { Glass } from './src/components/Glass';
 import { Icon } from './src/components/Icon';
-import { GlassButton, T, Tap } from './src/components/UI';
+import { Fade, T, Tap } from './src/components/UI';
 import { os } from './src/env';
-import { History } from './src/screens/History';
-import { Log, type LogTarget } from './src/screens/Log';
+import { usualShape } from './src/lib/insights';
+import { History, type HistoryView } from './src/screens/History';
+import { Home } from './src/screens/Home';
 import { Report } from './src/screens/Report';
 import { Settings } from './src/screens/Settings';
-import { Summary } from './src/screens/Summary';
+
 import { Welcome } from './src/screens/Welcome';
-import { StoreProvider, useStore } from './src/store';
+import { buzz, StoreProvider, useStore } from './src/store';
 import { ThemeProvider, useCovered, useInsets, useTheme } from './src/theme';
+import type { Entry } from './src/types';
 
 export default function App() {
   return <SafeAreaProvider><ThemeProvider><StoreProvider><Shell /></StoreProvider></ThemeProvider></SafeAreaProvider>;
 }
-const TABS = [['summary', '概要', 'summary'], ['history', '履歴', 'calendar']] as const;
+const TABS = [['home', '概要', 'summary'], ['history', '履歴', 'calendar']] as const;
+type Tab = (typeof TABS)[number][0];
 
 function Shell() {
   const t = useTheme();
   const inset = useInsets();
   const { width } = useWindowDimensions();
-  const { ready, welcomed, setWelcomed } = useStore();
-  const [tab, setTab] = useState<'summary' | 'history'>('summary');
-  const [log, setLog] = useState<LogTarget>(null);
+  const { ready, entries, welcomed, setWelcomed, save, remove } = useStore();
+  const [tab, setTab] = useState<Tab>('home');
+  const [draft, setDraft] = useState<Entry | null>(null);
+  const [focus, setFocus] = useState<string | null>(null);
+  const [hist, setHist] = useState<HistoryView | null>(null);
+  const [pulse, setPulse] = useState(0);
+  const first = useRef<Entry | null>(null), timed = useRef(false), from = useRef<Tab>('home');
   const [settings, setSettings] = useState(false);
   const [report, setReport] = useState(false);
   const [about, setAbout] = useState(false);
   const covered = useCovered();
-  const slide = useRef(new Animated.Value(0)).current;
-  useEffect(() => {
-    const to = tab === 'summary' ? 0 : 1;
-    if (t.reduceMotion) slide.setValue(to); else Animated.spring(slide, { toValue: to, speed: 18, bounciness: 7, useNativeDriver: false }).start();
-  }, [tab, slide, t.reduceMotion]);
+  const isNew = !!draft && !entries.some((e) => e.id === draft.id);
+
+  const begin = (entry?: Entry, at?: number) => {
+    const d = entry ?? { id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, at: at ?? Date.now(), shape: usualShape(entries), flags: [] };
+    first.current = d; timed.current = !!entry || at !== undefined; from.current = tab;
+    buzz('tick'); setDraft(d); setTab('home');
+    if (entry) setFocus(entry.id);
+  };
+  const leave = () => { setDraft(null); setTab(from.current); };
+  const close = () => {
+    // 新しい立体の形を動かしただけなら、確認せずに閉じる
+    const key = (e: Entry | null) => JSON.stringify({ ...e, shape: isNew ? 0 : e?.shape });
+    if (key(draft) === key(first.current)) leave(); else confirm({ title: '変更を破棄しますか?', yes: '破棄', onYes: leave });
+  };
+  const done = () => {
+    if (!draft) return;
+    save(timed.current ? draft : { ...draft, at: Date.now() });
+    setFocus(draft.id); setPulse((n) => n + 1); leave();
+  };
+
+  const slide = useRef(new Animated.Value(0)).current, wide = useRef(new Animated.Value(0)).current;
+  const spring = (v: Animated.Value, to: number) => (t.reduceMotion ? v.setValue(to) : Animated.spring(v, { toValue: to, speed: 16, bounciness: 6, useNativeDriver: false }).start());
+  useEffect(() => { spring(slide, tab === 'home' ? 0 : 1); }, [tab]); // eslint-disable-line react-hooks/exhaustive-deps
+  const editing = !!draft;
+  useEffect(() => { spring(wide, editing ? 1 : 0); }, [editing]); // eslint-disable-line react-hooks/exhaustive-deps
+  const back = useRef((): boolean => false);
+  back.current = () => { if (draft) close(); else if (tab !== 'home') setTab('home'); else return false; return true; };
   useEffect(() => {
     if (Platform.OS !== 'android') return;
-    const s = BackHandler.addEventListener('hardwareBackPress', () => (tab === 'summary' ? false : (setTab('summary'), true)));
+    const s = BackHandler.addEventListener('hardwareBackPress', () => back.current());
     return () => s.remove();
-  }, [tab]);
+  }, []);
 
   if (!ready || width < 200) return <View style={{ flex: 1, backgroundColor: t.bg }} />;
-  const TW = 92;
+  const TW = 92, BIG = 62, D = Math.min(width - 40, 600), away = tab !== 'home';
+  const w = (a: number, b: number) => ({ height: BIG, width: wide.interpolate({ inputRange: [0, 1], outputRange: [a, b] }) });
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
       <StatusBar style={t.dark ? 'light' : 'dark'} />
-      {tab === 'summary'
-        ? <Summary onSettings={() => setSettings(true)} onAdd={() => setLog({})} onEdit={(entry) => setLog({ entry })} onReport={() => setReport(true)} />
-        : <History onEdit={(entry) => setLog({ entry })} onAdd={(at) => setLog({ at })} />}
+      {/* 舞台は、履歴を見ているあいだも片づけない */}
+      <View style={[{ flex: 1 }, away && (Platform.OS === 'web' ? ({ visibility: 'hidden' } as object) : { opacity: 0, pointerEvents: 'none' })]} accessibilityElementsHidden={away} importantForAccessibility={away ? 'no-hide-descendants' : 'auto'}>
+        <Home draft={draft} isNew={isNew} setDraft={(p) => { if (p.at !== undefined) timed.current = true; setDraft((v) => v && { ...v, ...p }); }} focus={focus} setFocus={setFocus} pulse={pulse}
+          onEdit={(e) => begin(e)} onDelete={() => { if (draft) { const id = draft.id; setFocus(null); leave(); remove(id); } }} onSettings={() => setSettings(true)} onReport={() => setReport(true)} />
+      </View>
+      {away && <View style={StyleSheet.absoluteFill}><History view={hist} setView={setHist} onEdit={(e) => begin(e)} onAdd={(at) => begin(undefined, at)} /></View>}
 
-      <Pill />
-      {/* 操作の層。場所を選ぶ2つと、記録する1つを、形で分ける */}
-      <View style={[s.dock, { bottom: inset.bottom - (os === 'ios' ? 4 : -6) }]}>
-        <Glass style={{ borderRadius: 31, padding: 4 }}>
-          <View accessibilityRole="tablist" style={{ flexDirection: 'row' }}>
-            <Animated.View style={{ position: 'absolute', top: 0, bottom: 0, width: TW, borderRadius: 27, backgroundColor: t.fill, transform: [{ translateX: slide.interpolate({ inputRange: [0, 1], outputRange: [0, TW] }) }] }} />
-            {TABS.map(([id, label, icon]) => {
-              const on = tab === id;
-              return (
-                <Tap key={id} accessibilityRole="tab" accessibilityLabel={label} accessibilityState={{ selected: on }} aria-selected={on} onPress={() => setTab(id)} dim={0.6} style={{ width: TW, height: 54, borderRadius: 27, alignItems: 'center', justifyContent: 'center', gap: 2, overflow: 'hidden' }}>
-                  <Icon name={icon} color={on ? t.tint : t.label} size={23} bold={on} /><T k="cap" c={on ? t.tint : t.label} b style={{ fontSize: 11, lineHeight: 13 }}>{label}</T>
-                </Tap>
-              );
-            })}
-          </View>
-        </Glass>
-        <GlassButton icon="plus" label="記録を追加" tint={t.tint} size={62} onPress={() => setLog({})} />
+      {!editing && <Pill />}
+      {/* 操作の層。＋はそのまま「記録」ボタンに育ち、タブは「閉じる」に縮む */}
+      <View style={[s.dock, { width: D, bottom: inset.bottom - (os === 'ios' ? 4 : -6) }]}>
+        <Animated.View style={w(TW * 2 + 8, BIG)}>
+          <Glass style={{ flex: 1, borderRadius: BIG / 2, padding: 4, overflow: 'hidden' }}>
+            {editing ? (
+              <Fade key="x" style={{ flex: 1 }}><Tap onPress={close} accessibilityLabel="閉じる" dim={0.6} style={{ flex: 1, borderRadius: 27, alignItems: 'center', justifyContent: 'center' }}><Icon name="close" color={t.label} size={25} bold /></Tap></Fade>
+            ) : (
+              <Fade key="tabs"><View accessibilityRole="tablist" style={{ flexDirection: 'row', width: TW * 2 }}>
+                <Animated.View style={{ position: 'absolute', top: 0, bottom: 0, width: TW, borderRadius: 27, backgroundColor: t.fill, transform: [{ translateX: slide.interpolate({ inputRange: [0, 1], outputRange: [0, TW] }) }] }} />
+                {TABS.map(([id, label, icon]) => {
+                  const on = tab === id;
+                  return (
+                    <Tap key={id} accessibilityRole="tab" accessibilityLabel={label} accessibilityState={{ selected: on }} aria-selected={on} onPress={() => { if (on) { setFocus(null); setHist(null); } setTab(id); }} dim={0.6} style={{ width: TW, height: 54, borderRadius: 27, alignItems: 'center', justifyContent: 'center', gap: 2, overflow: 'hidden' }}>
+                      <Icon name={icon} color={on ? t.tint : t.label} size={23} bold={on} /><T k="cap" c={on ? t.tint : t.label} b style={{ fontSize: 11, lineHeight: 13 }}>{label}</T>
+                    </Tap>
+                  );
+                })}
+              </View></Fade>
+            )}
+          </Glass>
+        </Animated.View>
+        <Animated.View style={w(BIG, D - BIG - 12)}>
+          <Glass tint={t.tint} style={{ flex: 1, borderRadius: BIG / 2 }}>
+            <Tap onPress={() => (editing ? done() : begin())} accessibilityLabel={editing ? (isNew ? '記録' : '保存') : '記録を追加'} dim={0.7} ripple="#FFFFFF33" style={{ flex: 1, borderRadius: BIG / 2, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+              {editing ? <Fade key="t"><T k="head" c={t.onTint} style={{ fontSize: 19 }}>{isNew ? '記録' : '保存'}</T></Fade> : <Fade key="p"><Icon name="plus" color={t.onTint} size={29} bold /></Fade>}
+            </Tap>
+          </Glass>
+        </Animated.View>
       </View>
 
-      <Log target={log} onClose={() => setLog(null)} />
       <Report open={report} onClose={() => setReport(false)} />
       <Settings open={settings} onClose={() => setSettings(false)} onWelcome={() => { setSettings(false); setTimeout(() => setAbout(true), 600); }} />
       <Welcome open={!welcomed || about} onDone={() => { setWelcomed(true); setAbout(false); }} />
@@ -92,7 +136,7 @@ function Pill() {
     a.setValue(t.reduceMotion ? 1 : 0);
     Animated.spring(a, { toValue: 1, speed: 14, bounciness: 7, useNativeDriver: false }).start();
     AccessibilityInfo.announceForAccessibility?.(notice.text);
-    const id = setTimeout(hush, 7000);
+    const id = setTimeout(hush, 10000);
     return () => clearTimeout(id);
   }, [notice, a, hush, t.reduceMotion]);
   if (!notice) return null;
@@ -105,4 +149,4 @@ function Pill() {
     </Animated.View>
   );
 }
-const s = StyleSheet.create({ dock: { position: 'absolute', left: 20, right: 20, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', maxWidth: 600, alignSelf: 'center', pointerEvents: 'box-none' } });
+const s = StyleSheet.create({ dock: { position: 'absolute', flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', alignSelf: 'center', pointerEvents: 'box-none' } });

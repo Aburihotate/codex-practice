@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { View } from 'react-native';
 import { Icon } from '../components/Icon';
 import { Page } from '../components/Page';
@@ -10,13 +10,15 @@ import { useStore } from '../store';
 import { R, useTheme } from '../theme';
 import { shapeOf, type Entry } from '../types';
 
-export function History({ onEdit, onAdd }: { onEdit: (e: Entry) => void; onAdd: (at?: number) => void }) {
+/** 見ている月と日。編集から戻っても、同じ場所に戻れるように外で持つ */
+export type HistoryView = { month: number; sel: number | null };
+
+export function History({ view, setView, onEdit, onAdd }: { view: HistoryView | null; setView: (v: HistoryView | null) => void; onEdit: (e: Entry) => void; onAdd: (at?: number) => void }) {
   const t = useTheme();
   const { entries, now } = useStore();
   const n = new Date(now), cur = n.getFullYear() * 12 + n.getMonth();
-  const last = byTime(entries.filter((e) => e.at <= now)).pop();
-  const [month, setMonth] = useState(() => { if (!last) return cur; const d = new Date(last.at); return d.getFullYear() * 12 + d.getMonth(); });
-  const [sel, setSel] = useState<number | null>(null);
+  const { month, sel } = view ?? { month: cur, sel: null };
+  const setSel = (v: number | null) => setView({ month, sel: v });
   const y = Math.floor(month / 12), mo = month % 12;
   const days = useMemo(() => {
     const m = new Map<string, Entry[]>();
@@ -24,7 +26,7 @@ export function History({ onEdit, onAdd }: { onEdit: (e: Entry) => void; onAdd: 
     return m;
   }, [entries, y, mo]);
   const cells = monthGrid(y, mo);
-  const go = (d: number) => { setMonth(month + d); setSel(null); };
+  const go = (d: number) => setView({ month: month + d, sel: null });
   const shown = (sel !== null ? days.get(dayKey(sel)) ?? [] : month === cur ? byTime(entries.filter((e) => e.at <= now)).slice(-30) : [...days.values()].flat()).slice().reverse();
   const arrow = (d: -1 | 1, label: string, off = false) => <Tap onPress={() => go(d)} disabled={off} accessibilityLabel={label} accessibilityState={{ disabled: off }} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center', opacity: off ? 0.3 : 1, borderRadius: 22 }}><Icon name={d < 0 ? 'left' : 'right'} color={t.tint} size={20} bold /></Tap>;
 
@@ -39,11 +41,11 @@ export function History({ onEdit, onAdd }: { onEdit: (e: Entry) => void; onAdd: 
               if (d === null) return <View key={i} style={{ flex: 1 }} />;
               const l = days.get(dayKey(d)) ?? [], on = sel !== null && dayKey(sel) === dayKey(d), today = dayKey(d) === dayKey(now), future = d > now;
               return (
-                <Tap key={i} disabled={future} onPress={() => setSel(on ? null : d)} aria-pressed={on} accessibilityState={{ selected: on, disabled: future }} accessibilityLabel={`${fmtDay(d)}、${l.length ? l.map((x) => shapeOf(x.shape).name).join('、') : '記録なし'}`} style={{ flex: 1, height: 50, alignItems: 'center', borderRadius: 14 }}>
-                  <View style={{ width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? t.tint : l.length ? t.band : 'transparent' }}>
-                    <T b={today || on || !!l.length} c={on ? t.onTint : future ? t.dim : today || l.length ? t.tint : t.label}>{new Date(d).getDate()}</T>
-                  </View>
-                  <View style={{ flexDirection: 'row', gap: 3, marginTop: 3 }}>{l.length > 1 && l.map((x) => <View key={x.id} style={{ width: 4, height: 4, borderRadius: 2, backgroundColor: t.mark }} />)}</View>
+                <Tap key={i} disabled={future} onPress={() => setSel(on ? null : d)} aria-pressed={on} accessibilityState={{ selected: on, disabled: future }} accessibilityLabel={`${fmtDay(d)}、${l.length ? l.map((x) => shapeOf(x.shape).name).join('、') : '記録なし'}`} style={{ flex: 1, height: 58, alignItems: 'center', paddingTop: 5, borderRadius: 14, backgroundColor: on ? t.band : 'transparent' }}>
+                  <T k="foot" b={today || on} c={future ? t.dim : today || on ? t.tint : l.length ? t.label : t.label3}>{new Date(d).getDate()}</T>
+                  {/* なかった日は、空いたままにする */}
+                  {l.length > 0 && <View style={{ marginTop: -1 }}><Thumb id={l[l.length - 1]!.shape} width={44} /></View>}
+                  {l.length > 1 && <T k="cap" b c={t.tint} style={{ position: 'absolute', right: 5, top: 4, fontSize: 10, lineHeight: 13 }}>{l.length}</T>}
                 </Tap>
               );
             })}

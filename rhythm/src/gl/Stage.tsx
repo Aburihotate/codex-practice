@@ -1,0 +1,170 @@
+import { GLView, type ExpoWebGLRenderingContext } from 'expo-gl';
+import { useEffect, useRef, useState } from 'react';
+import { AppState, PanResponder, PixelRatio, Platform, View, type ViewStyle } from 'react-native';
+import { Thumb } from '../components/UI';
+import { useTheme } from '../theme';
+import type { ShapeId } from '../types';
+import { keyAt } from './keys';
+import { FRAG, VERT } from './shader';
+
+export type Item = { id: string; shape: number };
+type Props = {
+  items: Item[]; focus: string | null; width: number; height: number;
+  /** browse: なでると時間をさかのぼる / shape: なでると形が変わる / still: 回るだけ */
+  mode: 'browse' | 'shape' | 'still';
+  onFocus?: (id: string) => void; onShape?: (v: ShapeId) => void;
+  /** 値が変わるたび、床に光の輪が広がる */
+  pulse?: number;
+};
+const hasGL = () => {
+  if (Platform.OS !== 'web') return true;
+  try { const c = document.createElement('canvas').getContext('webgl'); c?.getExtension('WEBGL_lose_context')?.loseContext(); return !!c; } catch { return false; }
+};
+// 高密度の画面では、少ない画素で描いて拡大する。曲面なので差は見えにくく、電池を使わない
+// 粗い画面では逆に細かく描いて縮め、ふちをなめらかにする
+const DPR = PixelRatio.get(), FINE = DPR >= 2.5 ? 0.6 : DPR < 1.5 ? 1.7 : 1;
+const ROT = -0.25, clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
+const ease = (v: number) => v * v * (3 - 2 * v);
+
+/** 記録が時間の順に並ぶ、ひと続きの舞台。中央の1つに光が当たり、前後の記録が奥に控える */
+export function Stage({ items, focus, width, height, mode, onFocus, onShape, pulse = 0 }: Props) {
+  const t = useTheme();
+  const [gl] = useState(hasGL);
+  const [lost, setLost] = useState(false);
+  const [K, setK] = useState(FINE);
+  const at = Math.max(0, items.findIndex((i) => i.id === focus));
+  const live = useRef({ items, at, width, height, mode, onFocus, onShape, dark: 0, still: false });
+  const m = useRef({ pos: at, pv: 0, s: items[at]?.shape ?? 4, v: 0, wob: 0, wv: 0, twist: 0, tv: 0, ring: 1, solo: mode === 'browse' ? 0 : 1, grab: null as null | { pos: number; shape: number }, alive: true, raf: 0, kick: () => {} }).current;
+
+  // 並びが変わっても、いま見ているものの位置は動かさない
+  const old = live.current;
+  if (old.items !== items) {
+    const seen = old.items[Math.round(m.pos)]?.id, i = items.findIndex((x) => x.id === seen);
+    if (i >= 0) m.pos += i - Math.round(m.pos);
+  }
+  const was = old.items[old.at]?.id;
+  Object.assign(live.current, { items, at, width, height, mode, onFocus, onShape, dark: t.dark ? 1 : 0, still: t.reduceMotion });
+  if (was !== focus) m.s = items[at]?.shape ?? 4;
+
+  const shape = items[at]?.shape;
+  useEffect(() => { m.kick(); }, [K, items, at, shape, width, t.dark, mode, m]);
+  useEffect(() => { if (pulse) { m.ring = live.current.still ? 1 : 0; m.wv += 9; m.kick(); } }, [pulse, m]);
+  useEffect(() => {
+    m.alive = true;
+    const a = AppState.addEventListener('change', (v) => v === 'active' && m.kick());
+    return () => { m.alive = false; cancelAnimationFrame(m.raf); m.raf = 0; a.remove(); };
+  }, [m]);
+
+  const gap = () => Math.min(live.current.width, 460) * 0.475;
+  const end = (vx: number) => {
+    const g = m.grab, l = live.current; m.grab = null;
+    if (g && l.mode === 'browse') {
+      const i = clamp(Math.round(m.pos - clamp(vx, -4, 4) * 1.1), 0, l.items.length - 1);
+      m.pv = -vx * 3.2;
+      const id = l.items[i]?.id; if (id) l.onFocus?.(id);
+    }
+    m.kick();
+  };
+  const pan = useRef(PanResponder.create({
+    onMoveShouldSetPanResponder: (_, g) => Math.abs(g.dx) > 5 && Math.abs(g.dx) > Math.abs(g.dy),
+    onPanResponderGrant: () => { const l = live.current; m.grab = { pos: m.pos, shape: l.items[l.at]?.shape ?? 4 }; },
+    onPanResponderMove: (_, g) => {
+      const l = live.current; if (!m.grab) return;
+      if (l.mode === 'browse') {
+        let p = m.grab.pos - g.dx / gap(); const last = l.items.length - 1;
+        if (p < 0) p *= 0.3; if (p > last) p = last + (p - last) * 0.3;
+        m.pos = p;
+        const id = l.items[clamp(Math.round(p), 0, last)]?.id; if (id && id !== l.items[l.at]?.id) l.onFocus?.(id);
+      } else if (l.mode === 'shape') {
+        const n = clamp(Math.round(m.grab.shape + g.dx / 42), 1, 7); m.twist = clamp(g.dx * 0.003, -0.5, 0.5);
+        if (n !== l.items[l.at]?.shape) l.onShape?.(n as ShapeId);
+      } else m.twist = clamp(g.dx * 0.008, -1.1, 1.1);
+      m.kick();
+    },
+    onPanResponderRelease: (_, g) => end(g.vx), onPanResponderTerminate: () => end(0),
+  })).current;
+
+  const start = (g: ExpoWebGLRenderingContext) => {
+    const sh = (type: number, src: string) => { const x = g.createShader(type)!; g.shaderSource(x, src); g.compileShader(x); return x; };
+    const P = g.createProgram()!;
+    g.attachShader(P, sh(g.VERTEX_SHADER, VERT)); g.attachShader(P, sh(g.FRAGMENT_SHADER, FRAG)); g.linkProgram(P);
+    if (!g.getProgramParameter(P, g.LINK_STATUS)) { setLost(true); return; }
+    g.useProgram(P);
+    g.bindBuffer(g.ARRAY_BUFFER, g.createBuffer());
+    g.bufferData(g.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), g.STATIC_DRAW);
+    const loc = g.getAttribLocation(P, 'p');
+    g.enableVertexAttribArray(loc); g.vertexAttribPointer(loc, 2, g.FLOAT, false, 0, 0);
+    const u: Record<string, WebGLUniformLocation | null> = {};
+    for (const n of ['res', 'b', 'k', 'flat_', 'crack', 'lump', 'rot', 'tilt', 'dark', 'soft', 'wob', 'time', 'fade', 'pulse']) u[n] = g.getUniformLocation(P, n);
+    g.enable(g.BLEND); g.blendFunc(g.ONE, g.ONE_MINUS_SRC_ALPHA); g.enable(g.SCISSOR_TEST);
+    let last = 0, clock = 0, slow = 0, k = FINE, avg = 16, was = 0, prev = FINE, settled = false;
+    const f = (n: string, v: number) => g.uniform1f(u[n]!, v);
+    const draw = () => {
+      const l = live.current, BW = g.drawingBufferWidth, BH = g.drawingBufferHeight, d = BW / Math.max(1, l.width);
+      g.scissor(0, 0, BW, BH); g.clearColor(0, 0, 0, 0); g.clear(g.COLOR_BUFFER_BIT);
+      const base = Math.min(l.width, 460) * 0.94, order: number[] = [];
+      for (let i = Math.max(0, Math.floor(m.pos) - 2); i <= Math.min(l.items.length - 1, Math.ceil(m.pos) + 2); i++) order.push(i);
+      order.sort((a, b) => Math.abs(b - m.pos) - Math.abs(a - m.pos));
+      for (const i of order) {
+        const rel = i - m.pos, far = Math.min(1, Math.abs(rel)), e = ease(far);
+        // 脇の2つは小さく、少し奥の床に置く
+        const w = base * (1 - e * 0.6) * d, h = w * 0.72, cx = l.width * d / 2 + rel * gap() * d * (1 - Math.max(0, Math.abs(rel) - 1) * 0.12);
+        const x = Math.round(cx - w / 2), y = Math.round(BH * 0.5 - h * 0.5 + e * BH * 0.11), W = Math.round(w), H = Math.round(h);
+        const x0 = Math.max(0, x), x1 = Math.min(BW, x + W), y0 = Math.max(0, y), y1 = Math.min(BH, y + H);
+        const fade = ((1 - e * 0.35) * (1 - m.solo) + (1 - Math.min(1, far * 1.7)) * m.solo) * clamp(2.6 - Math.abs(rel), 0, 1);
+        if (x1 <= x0 || y1 <= y0 || fade < 0.01) continue;
+        const mine = i === l.at, s = mine ? m.s : l.items[i]!.shape, q = keyAt(s);
+        g.viewport(x, y, W, H); g.scissor(x0, y0, x1 - x0, y1 - y0);
+        g.uniform2f(u.res!, W, H); g.uniform4fv(u.b!, new Float32Array(q.balls));
+        f('k', q.k); f('flat_', q.flat); f('crack', q.crack); f('lump', q.lump); f('tilt', 0.34); f('dark', l.dark); f('time', clock);
+        // 動いたぶんだけ、転がるように向きが変わる
+        f('rot', ROT + rel * 1.15 + (mine ? m.twist : 0)); f('soft', clamp((s - 3.5) / 3, 0, 1)); f('wob', mine ? m.wob : 0); f('fade', fade); f('pulse', mine && m.ring < 1 ? m.ring : 0);
+        g.drawArrays(g.TRIANGLES, 0, 3);
+      }
+      g.endFrameEXP();
+    };
+    const loop = (now: number) => {
+      m.raf = 0;
+      if (!m.alive) return;
+      const l = live.current, gone = last ? now - last : 16, dt = Math.min(0.034, gone / 1000); last = now;
+      // 描画が追いつかない端末では、細かさを落として動きを守る
+      avg += (Math.min(gone, 200) - avg) * 0.25; slow = gone > 26 ? slow + 1 : Math.max(0, slow - 1);
+      if (slow > 8 && !settled) {
+        // 落としても速くならないなら(省電力で30コマに抑えられている場合など)、元の細かさに戻して終わる
+        if (was && avg > was * 0.88) { k = prev; settled = true; }
+        else if (k > 0.45) { was = avg; prev = k; k = k > 1 ? 1 : k > 0.6 ? 0.6 : 0.42; }
+        else settled = true;
+        slow = -6; setK(k);
+      } clock += dt;
+      const to = l.items[l.at]?.shape ?? 4, held = !!m.grab, alone = l.mode === 'browse' ? 0 : 1;
+      m.solo = l.still ? alone : m.solo + clamp(alone - m.solo, -dt * 4, dt * 4);
+      if (l.still) { m.s = to; if (!held) m.pos = l.at; m.wob = m.v = m.wv = m.pv = m.tv = 0; if (!held) m.twist = 0; m.ring = 1; }
+      else {
+        // 遠い記録へは、途中を流しながら一気に近づく
+        if (!held && Math.abs(l.at - m.pos) > 6) m.pos = l.at - Math.sign(l.at - m.pos) * 6;
+        for (let i = 0; i < 3; i++) {
+          const h = dt / 3, soft = (m.s - 1) / 6;
+          m.v += ((to - m.s) * 210 - m.v * 25) * h; m.s += m.v * h;
+          if (!held || l.mode !== 'browse') { m.pv += ((l.at - m.pos) * 120 - m.pv * 19) * h; m.pos += m.pv * h; }
+          // やわらかいほど、揺れが大きく長く残る
+          m.wv += (-m.wob * 70 - m.wv * (13 - soft * 9) + (Math.abs(m.v) + Math.abs(m.pv) * 0.35) * (1 + soft * 11)) * h; m.wob = clamp(m.wob + m.wv * h, -1.3, 1.3);
+          if (!held) { m.tv += (-m.twist * 70 - m.tv * 10) * h; m.twist += m.tv * h; }
+        }
+        m.ring = Math.min(1, m.ring + dt / 1.1);
+      }
+      draw();
+      const calm = m.ring >= 1 && m.solo === alone && Math.abs(to - m.s) + Math.abs(m.v) * 0.1 + Math.abs(m.wob) + Math.abs(m.wv) * 0.1 + Math.abs(l.at - m.pos) + Math.abs(m.pv) * 0.1 + Math.abs(m.twist) + Math.abs(m.tv) * 0.1 < 0.01;
+      // 止まったら描くのもやめる
+      if (!calm && !(held && l.still)) m.raf = requestAnimationFrame(loop); else last = 0;
+    };
+    m.kick = () => { if (!m.raf && m.alive) m.raf = requestAnimationFrame(loop); };
+    if (!live.current.still) m.tv = 3.4; // 開いたときに、ひと呼吸だけ回って立体だと伝える
+    draw(); m.kick();
+  };
+
+  return (
+    <View {...pan.panHandlers} style={[{ width, height, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }, Platform.OS === 'web' && ({ touchAction: 'pan-y', cursor: 'grab', userSelect: 'none' } as unknown as ViewStyle)]} aria-hidden>
+      {gl && !lost ? <GLView onContextCreate={start} style={{ width: width * K, height: height * K, transform: [{ scale: 1 / K }], pointerEvents: 'none' }} /> : items[at] && <Thumb id={clamp(Math.round(items[at].shape), 1, 7) as ShapeId} width={Math.min(width, 340)} />}
+    </View>
+  );
+}

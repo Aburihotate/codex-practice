@@ -1,12 +1,12 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8">
 <title>リズム アプリプレビュー</title>
-<meta name="claude:search" content="排便記録アプリ「リズム」の操作できるプレビュー。ガラスの立体をスライダーで変形させて記録し、回数や時間の傾向をグラフで読む。iOS版とAndroid版のスマートフォン画面を並べて触れ、ライトとダークを切り替えられる。白を基調に青緑の差し色を使った、健康管理アプリのプロトタイプ。">
+<meta name="claude:search" content="排便記録アプリ「リズム」の操作できるプレビュー。中央のガラスの立体を横になでると過去の記録をたどれ、＋を押すとその場で新しい立体の形を合わせて記録できる。回数や時間の傾向はグラフで読む。iOS版とAndroid版のスマートフォン画面を並べて触れ、ライトとダークを切り替えられる。白を基調に青緑の差し色を使った、健康管理アプリのプロトタイプ。">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;600;700&display=swap">
 <style>
-:root{color-scheme:light;--bg:#fff;--alt:#f2f2f7;--ink:#1d1d1f;--ink2:#62626a;--line:#0000001f;--tint:#007f7a;--seg:#fff;--fill:#7676801f}
-:root[data-theme=dark]{color-scheme:dark;--bg:#000;--alt:#121214;--ink:#f5f5f7;--ink2:#a1a1a9;--line:#ffffff2b;--tint:#4cd9cf;--seg:#636366;--fill:#7676803d}
+:root{color-scheme:light;--bg:#fff;--alt:#e6f2f2;--ink:#1d1d1f;--ink2:#62626a;--line:#0000001f;--tint:#007f7a;--seg:#fff;--fill:#7676801f}
+:root[data-theme=dark]{color-scheme:dark;--bg:#000;--alt:#071514;--ink:#f5f5f7;--ink2:#a1a1a9;--line:#ffffff2b;--tint:#4cd9cf;--seg:#636366;--fill:#7676803d}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.65 -apple-system,Inter,"Hiragino Sans","Noto Sans JP",sans-serif;overflow-x:clip}
 h1,h2,p,dl,dd{margin:0}h1,h2{font-weight:700;line-height:1.15;letter-spacing:-.02em;text-wrap:balance}h1{font-size:clamp(40px,5vw,52px)}h2{font-size:clamp(28px,3.4vw,40px)}
@@ -33,7 +33,7 @@ dl div{padding:20px 0;border-top:1px solid var(--line)}dt{font-weight:600;font-s
 <header>
   <div class="intro">
     <h1>リズム</h1>
-    <p>形を合わせて、記録。<br>いつもの自分が、見えてくる。</p>
+    <p>なでて、合わせて、記録。<br>いつもの自分が、見えてくる。</p>
     <div class="seg mode" role="group" aria-label="外観" id="mode"><button id="m-light">ライト</button><button id="m-dark">ダーク</button></div>
     <small>過去の記録はサンプルです。入力した内容は、このブラウザーの中にだけ残ります。Appleの製品ではなく、設計の考え方を参考にした試作です。</small>
   </div>
@@ -48,23 +48,23 @@ dl div{padding:20px 0;border-top:1px solid var(--line)}dt{font-weight:600;font-s
 <script>
 {
   const P8 = [
-    ['目的', '記録は手段です。最初の画面には、記録からわかることを置きました。'],
-    ['主体性', '必要なのは形だけ。色や症状は任意で、記録も削除も取り消せます。'],
+    ['目的', '開いた瞬間に、前回からの時間といまのリズムがわかります。'],
+    ['主体性', '必要なのは形だけ。なでても、スライダーでも合わせられ、あとから取り消せます。'],
     ['責任', '記録は端末の中だけに保存します。注意したい記録には、受診の目安を示します。'],
-    ['親しみやすさ', 'タブ、シート、スライダー、スイッチ。使い方をすでに知っている部品だけで作りました。'],
+    ['親しみやすさ', '操作は、なでる、押す、スライダー。設定やまとめは、見慣れた部品で作りました。'],
     ['柔軟性', 'ダークモード、読み上げ、キーボード、動きの軽減に対応します。'],
-    ['シンプルさ', '行き先は「概要」と「履歴」の2つ。記録は、どちらからでも1回押すだけです。'],
-    ['作り込み', '形は、画像ではなくその場で描く立体です。7段階のあいだも連続して変わります。'],
-    ['喜び', 'かたい形はすぐ止まり、やわらかい形はしばらく揺れます。なでると回ります。'],
+    ['シンプルさ', '見る場所と記録する場所を、1つの舞台にまとめました。'],
+    ['作り込み', 'ガラスは画像ではなく、屈折と厚みの色を計算してその場で描いています。'],
+    ['喜び', '記録すると、立体の足もとから光の輪が広がり、グラフに点が1つ生まれます。'],
   ];
   const P7 = [
-    ['タイポグラフィ', '端末の標準書体だけを使い、大きさと太さで順番をつけました。数字は丸い書体です。'],
-    ['余白', '端の余白は16。まとまりの間は広く、中は狭くして、線に頼らず分けます。'],
-    ['色彩', '差し色は青緑の1色。「ふつう」の範囲と、押せるものに使います。'],
-    ['素材感', 'ガラスは、操作の部品と主役の立体だけに使います。内容を載せる面は無地です。'],
-    ['動き', 'つまみも、タブも、立体も、ばねで動きます。止まれば描画も止まります。'],
-    ['一貫性', '記録で合わせた立体が、履歴にも概要にも同じ姿で並びます。'],
-    ['愛着', '続けるほど、いつもの時間や間隔がわかるようになります。'],
+    ['タイポグラフィ', '端末の標準書体だけで、いちばん知りたい数字をいちばん大きく。数字は丸い書体です。'],
+    ['余白', '上半分は立体のために空け、情報は下の面にまとめました。'],
+    ['色彩', '色は青緑の1色。空、ガラス、グラフまで同じ色の濃淡でつなぎます。'],
+    ['素材感', '上は濃く、下には集まった光がたまる。床には、ガラスを抜けた色が落ちます。'],
+    ['動き', 'かたい形はすぐ止まり、やわらかい形はしばらく揺れます。時間をたどると、転がって入れ替わります。'],
+    ['一貫性', '同じガラスが、舞台にも、カレンダーにも、アイコンにもあります。'],
+    ['愛着', '続けた日が、小さなガラスになってカレンダーに並んでいきます。'],
   ];
   const fill = (id, a) => document.getElementById(id).innerHTML = a.map(([j, d]) => `<div><dt>${j}</dt><dd>${d}</dd></div>`).join('');
   fill('p8', P8); fill('p7', P7);

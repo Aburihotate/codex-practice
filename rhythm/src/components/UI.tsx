@@ -1,5 +1,5 @@
-import { Children, type ReactNode } from 'react';
-import { Image, Platform, Pressable, StyleSheet, Text as RNText, View, type PressableProps, type StyleProp, type TextProps, type TextStyle, type ViewStyle } from 'react-native';
+import { Children, useEffect, useRef, type ReactNode } from 'react';
+import { Animated, Image, Platform, Pressable, StyleSheet, Text as RNText, View, type PressableProps, type StyleProp, type TextProps, type TextStyle, type ViewStyle } from 'react-native';
 import { os } from '../env';
 import { THUMBS } from '../gl/thumbs';
 import { R, useTheme } from '../theme';
@@ -106,6 +106,14 @@ export function Primary({ label, onPress }: { label: string; onPress: () => void
       <Tap onPress={onPress} dim={0.7} ripple="#FFFFFF33" style={s.primary}><T k="head" c={t.onTint}>{label}</T></Tap>
     </Glass>
   );
+}
+
+/** 中身が替わるときに、静かに現れる。keyを変えて使う */
+export function Fade({ children, style, rise = 6 }: { children: ReactNode; style?: StyleProp<ViewStyle>; rise?: number }) {
+  const t = useTheme();
+  const a = useRef(new Animated.Value(t.reduceMotion ? 1 : 0)).current;
+  useEffect(() => { Animated.timing(a, { toValue: 1, duration: rise > 10 ? 380 : 220, useNativeDriver: !web }).start(); }, [a, rise]);
+  return <Animated.View style={[style, { opacity: a, transform: [{ translateY: a.interpolate({ inputRange: [0, 1], outputRange: [rise, 0] }) }] }]}>{children}</Animated.View>;
 }
 
 export const Thumb = ({ id, width }: { id: ShapeId; width: number }) => <Image source={{ uri: THUMBS[id - 1] }} style={{ width, height: (width * 2) / 3 }} resizeMode="contain" accessible={false} alt="" />;
