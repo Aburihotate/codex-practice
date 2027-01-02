@@ -19,7 +19,7 @@ export function Dial24({ entries, now, title, note }: { entries: Entry[]; now: n
   const size = Math.min(w, 340), c = size / 2, ring = c - 24, out = ring - 16, inn = out * 0.53;
   const today = startOfDay(now);
   return (
-    <View onLayout={(e) => setW(e.nativeEvent.layout.width)} accessible accessibilityRole="image" accessibilityLabel={`24時間の文字盤。${title}、${note}。${entries.slice(-7).map((e) => fmtTime(e.at)).join('、')}`} style={{ alignItems: 'center' }}>
+    <View onLayout={(e) => setW(e.nativeEvent.layout.width)} accessible accessibilityRole="image" accessibilityLabel={`24時間の文字盤。${note}${title}。${entries.slice(-7).map((e) => fmtTime(e.at)).join('、')}`} style={{ alignItems: 'center' }}>
       {size > 0 && (
         <View style={{ width: size, height: size, pointerEvents: 'none' }}>
           <Svg width={size} height={size}>
@@ -39,7 +39,7 @@ export function Dial24({ entries, now, title, note }: { entries: Entry[]; now: n
             })}
           </Svg>
           {[0, 6, 12, 18].map((h) => { const [x, y] = at(c, c - 9, h); return <T key={h} k="cap" style={{ position: 'absolute', left: x - 16, top: y - 8, width: 32, textAlign: 'center' }}>{h}</T>; })}
-          <View style={{ position: 'absolute', left: c - inn + 6, right: c - inn + 6, top: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' }}><T k="title3" style={{ textAlign: 'center' }}>{title}</T><T k="cap" style={{ textAlign: 'center' }}>{note}</T></View>
+          <View style={{ position: 'absolute', left: c - inn + 6, right: c - inn + 6, top: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' }}><T k="cap" style={{ textAlign: 'center' }}>{note}</T><T k="title" style={{ textAlign: 'center' }}>{title}</T></View>
         </View>
       )}
     </View>

@@ -21,9 +21,9 @@ export function Highlights({ entries, now }: { entries: Entry[]; now: number }) 
       {alert}
       <T k="title" accessibilityRole="header" style={{ paddingHorizontal: 4, marginTop: 4 }}>ハイライト</T>
       <T k="sub" c={t.label2} style={{ paddingHorizontal: 4, marginTop: -10 }}>直近4週間の記録から</T>
-      <Card icon="clock" title="時間" text={hour ? 'あなたのリズム' : '時間は、まだばらついています。'}>
-        <Dial24 entries={m.entries} now={now} title={hour ? (hour.to - hour.from === 1 ? `${hour.from}時台` : `${hour.from}〜${hour.to}時`) : 'さまざま'} note={hour ? `${m.count}回中${hour.count}回` : `${m.count}回`} />
-        <T k="sub" c={t.label2}>角度が時刻、外側ほど新しい日です。時間がそろうほど、玉が1本の線に近づきます。</T>
+      <Card icon="clock" title="時間" text={hour ? (hour.to - hour.from === 1 ? `いつも、${hour.from}時台です。` : `いつも、${hour.from}時から${hour.to}時ごろです。`) : '時間は、日によってさまざまです。'}>
+        <Dial24 entries={m.entries} now={now} title={`${hour?.count ?? m.count}回`} note={hour ? `${m.count}回のうち` : '4週間'} />
+        <T k="sub" c={t.label2}>外側ほど、新しい記録です。</T>
       </Card>
       {tr && (
         <Card icon="trend" title="回数" text={tr.title}>

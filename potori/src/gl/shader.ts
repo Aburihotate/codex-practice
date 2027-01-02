@@ -7,7 +7,7 @@ export const VERT = `attribute vec2 p; varying vec2 v; void main(){ v=p; gl_Posi
 export const FRAG = `precision highp float;
 varying vec2 v;
 uniform vec2 res; uniform vec4 b[7];
-uniform float k, flat_, crack, lump, rot, tilt, dark, soft, wob, time, fade, pulse; uniform vec3 lamp;
+uniform float k, flat_, crack, lump, rot, tilt, dark, soft, wob, time, fade, pulse, lift; uniform vec3 lamp;
 const float FL=-.6, Z=.262;
 mat2 un;
 float map(vec3 p){
@@ -46,7 +46,7 @@ void main(){
   mat2 to=mat2(cos(rot),sin(rot),-sin(rot),cos(rot)), tl=mat2(cos(tilt),-sin(tilt),sin(tilt),cos(tilt));
   vec2 uv=v*vec2(1.,res.y/res.x);
   vec3 ro=vec3(0.,0.,6.4), rd=normalize(vec3(uv*Z,-1.));
-  ro.yz=tl*ro.yz; rd.yz=tl*rd.yz; ro.y-=.2;
+  ro.yz=tl*ro.yz; rd.yz=tl*rd.yz; ro.y-=.2+lift;
   vec3 rw=rd;
   ro.xz=to*ro.xz; rd.xz=to*rd.xz;
   vec3 L=normalize(vec3(-.42,.86,.42)); L.xz=to*L.xz;
@@ -57,7 +57,7 @@ void main(){
   if(t1>t0) for(int i=0;i<80;i++){ float d=map(ro+rd*t); if(d/t<mn){mn=d/t;tm=t;} if(d<.001){hit=true;break;} t+=d*.85; if(t>t1) break; }
   vec4 o=vec4(0.);
   if(rd.y<0.){
-    vec3 f=ro+rd*((FL-ro.y)/rd.y); vec2 fw=un*f.xz;
+    vec3 f=ro+rd*((FL-lift-ro.y)/rd.y); vec2 fw=un*f.xz;
     float edge=smoothstep(1.66,.9,length(fw*vec2(.95,.9))), oc=1.,th=0.;
     if(edge>0.) for(int i=1;i<9;i++){ float h=.016*float(i)*float(i)+.02; float d=map(f+L*h); oc=min(oc,.5+.5*d/(h*.42+.03)); th+=max(-d,0.)*(.032*float(i)); }
     float sh=1.-smoothstep(0.,1.,clamp(oc,0.,1.)), lens=1.-exp(-th*30.);
@@ -86,7 +86,7 @@ void main(){
     float ga=max(dot(n,normalize(vec3(-L.x*1.2,-.5,-L.z*.2)-rd*.55)),0.);
     vec3 glow=mix(vec3(.12,.86,.80),vec3(.28,.92,.92),soft)*(pow(ga,3.)*.5+.03+dark*.1)*(1.-exp(-th*2.6));
     float fr=.04+.96*pow(1.-nv,5.);
-    float ao=mix(.62,1.,smoothstep(.0,.42*flat_,p.y-FL));
+    float ao=mix(.62,1.,smoothstep(.0,.42*flat_,p.y-FL+lift*.8));
     vec3 c=(tr*.9+glow*mix(vec3(1.),lamp,.45))*ao+env(r)*fr*mix(1.,.8,dark);
     c+=lamp*panel(r,normalize(vec3(-.42,.86,.42)),vec2(.5,.22))*.42;
     c+=vec3(.9,1.,1.)*panel(r,normalize(vec3(.95,.34,.15)),vec2(.1,.5))*.16;
@@ -97,4 +97,4 @@ void main(){
 }`;
 
 /** 粗く描いた絵を、なめらかに引きのばして画面へ写す */
-export const COPY = `precision highp float; varying vec2 v; uniform sampler2D tex; uniform vec2 part; void main(){ gl_FragColor=texture2D(tex,(v*.5+.5)*part); }`;
+export const COPY = `precision highp float; varying vec2 v; uniform sampler2D tex; uniform vec2 part, edge; void main(){ gl_FragColor=texture2D(tex,min((v*.5+.5)*part,edge)); }`;

@@ -76,7 +76,7 @@ export function Home({ draft, isNew, setDraft, focus, setFocus, pulse, onEdit, o
 
   return (
     <Page hero hour={hour} title={editing ? (isNew ? '記録' : '編集') : '概要'} scroll={scroll} action={editing ? undefined : <GlassButton icon="more" label="設定" onPress={onSettings} />}>
-      <View style={{ height: 98, alignItems: 'center' }}>
+      <View style={{ minHeight: 102, alignItems: 'center' }}>
         {editing ? (
           <Fade key={`e${info.id}`} style={{ alignItems: 'center', gap: 2 }}>
             <T k="sub" b c={t.deep}>{isNew ? '記録' : '編集'}</T><T style={{ fontSize: 40, lineHeight: 50, fontWeight: '700', letterSpacing: 0.5 }}>{info.name}</T><T k="sub" c={t.label2}>{info.desc}</T>
@@ -91,7 +91,7 @@ export function Home({ draft, isNew, setDraft, focus, setFocus, pulse, onEdit, o
         )}
       </View>
       <View style={{ marginHorizontal: -16, alignItems: 'center' }}>
-        <Stage items={items} focus={draft?.id ?? cur?.id ?? 'first'} width={width} height={stageH} mode={editing ? 'shape' : cur ? 'browse' : 'still'} pulse={pulse} hour={hour}
+        <Stage items={items} focus={draft?.id ?? cur?.id ?? 'first'} width={width} height={stageH} mode={editing ? 'shape' : cur ? 'browse' : 'still'} pulse={pulse} onLand={() => buzz('done')} hour={hour}
           onFocus={(id) => { if (id !== cur?.id) { buzz('tick'); setFocus(id); } }} onShape={(shape) => { buzz('tick'); setDraft({ shape }); }} />
       </View>
 

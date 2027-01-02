@@ -6,6 +6,7 @@ import { isPreview, os } from './env';
 import { sampleEntries } from './lib/sample';
 import type { Entry } from './types';
 
+// キーは仮の名前のころのまま。変えると、保存済みの記録が読めなくなる
 const KEY = isPreview ? `rhythm.preview.${os}.v1` : 'rhythm.v1';
 type Saved = { entries: Entry[]; welcomed: boolean };
 export type Notice = { id: number; text: string; undo?: () => void };
@@ -65,7 +66,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     save: (e) => {
       const old = entries.find((x) => x.id === e.id);
       setEntries((p) => [...p.filter((x) => x.id !== e.id), e]);
-      setNow(Date.now()); setFresh(e.id); buzz('done');
+      setNow(Date.now()); setFresh(e.id);
       say(old ? '変更しました' : '記録しました', () => setEntries((p) => [...p.filter((x) => x.id !== e.id), ...(old ? [old] : [])]));
     },
     remove: (id) => {

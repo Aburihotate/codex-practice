@@ -23,7 +23,7 @@ export function Settings({ open, onClose, onWelcome }: { open: boolean; onClose:
         <Row label="すべての記録を削除" color={t.red} disabled={none} onPress={() => confirm({ title: 'すべての記録を削除しますか?', message: `${entries.length}件の記録が削除されます。`, yes: '削除', onYes: () => { onClose(); clear(); } })} />
       </Group>
       <Group footer={`形の7分類は、ブリストル便形状スケールにもとづきます。このアプリは医療機器ではなく、診断は行いません。${isPreview ? '\n\n表示中の過去の記録は、プレビュー用のサンプルです。' : ''}`}>
-        <Row label="「リズム」について" chevron onPress={onWelcome} />
+        <Row label="「ぽとり」について" chevron onPress={onWelcome} />
       </Group>
     </Sheet>
   );

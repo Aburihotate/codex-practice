@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8">
-<title>リズム アプリプレビュー</title>
-<meta name="claude:search" content="排便記録アプリ「リズム」の操作できるプレビュー。中央のガラスの立体を横になでると過去の記録をたどれ、＋を押すとその場で新しい立体の形を合わせて記録できる。回数はグラフで、時間の傾向は24時間の文字盤で読む。背景は記録した時刻の空の色に変わる。iOS版とAndroid版のスマートフォン画面を並べて触れ、ライトとダークを切り替えられる。白を基調に青緑の差し色を使った、健康管理アプリのプロトタイプ。">
+<title>ぽとり アプリプレビュー</title>
+<meta name="claude:search" content="排便記録アプリ「ぽとり」の操作できるプレビュー。中央のガラスの立体を横になでると過去の記録をたどれ、＋を押すとその場で新しい立体の形を合わせて記録できる。回数はグラフで、時間の傾向は24時間の文字盤で読む。背景は記録した時刻の空の色に変わる。iOS版とAndroid版のスマートフォン画面を並べて触れ、ライトとダークを切り替えられる。白を基調に青緑の差し色を使った、健康管理アプリのプロトタイプ。">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;600;700&display=swap">
 <style>
@@ -32,15 +32,15 @@ dl div{padding:20px 0;border-top:1px solid var(--line)}dt{font-weight:600;font-s
 </style></head><body>
 <header>
   <div class="intro">
-    <h1>リズム</h1>
-    <p>なでて、合わせて、記録。<br>いつもの自分が、見えてくる。</p>
+    <h1>ぽとり</h1>
+    <p>ぽとりと、ひとつ。<br>いつもの自分が、見えてくる。</p>
     <div class="seg mode" role="group" aria-label="外観" id="mode"><button id="m-light">ライト</button><button id="m-dark">ダーク</button></div>
     <small>過去の記録はサンプルです。入力した内容は、このブラウザーの中にだけ残ります。Appleの製品ではなく、設計の考え方を参考にした試作です。</small>
   </div>
   <div class="seg os" role="group" aria-label="端末" id="os"><button id="o-ios" aria-pressed="true">iOS</button><button id="o-android" aria-pressed="false">Android</button></div>
   <div class="devices">
-    <figure class="ios on"><div class="phone"><iframe title="iOS版リズム"></iframe><div class="stat"><span class="clock"></span><i></i><span>100%</span></div><div class="home"></div></div><figcaption>iOS</figcaption></figure>
-    <figure class="android"><div class="phone"><iframe title="Android版リズム"></iframe><div class="stat"><span class="clock"></span><i></i><span>100%</span></div><div class="home"></div></div><figcaption>Android</figcaption></figure>
+    <figure class="ios on"><div class="phone"><iframe title="iOS版ぽとり"></iframe><div class="stat"><span class="clock"></span><i></i><span>100%</span></div><div class="home"></div></div><figcaption>iOS</figcaption></figure>
+    <figure class="android"><div class="phone"><iframe title="Android版ぽとり"></iframe><div class="stat"><span class="clock"></span><i></i><span>100%</span></div><div class="home"></div></div><figcaption>Android</figcaption></figure>
   </div>
 </header>
 <section><h2>8つの原則を、機能に</h2><dl id="p8"></dl></section>
@@ -55,14 +55,14 @@ dl div{padding:20px 0;border-top:1px solid var(--line)}dt{font-weight:600;font-s
     ['柔軟性', 'ダークモード、読み上げ、キーボード、動きの軽減に対応します。'],
     ['シンプルさ', '見る場所と記録する場所を、1つの舞台にまとめました。'],
     ['作り込み', 'ガラスは画像ではなく、屈折と厚みの色を計算してその場で描いています。'],
-    ['喜び', '記録すると、立体の足もとから光の輪が広がり、グラフに点が1つ生まれます。'],
+    ['喜び', '記録すると、浮いていたガラスがぽとりと落ち、光の輪が広がって、グラフに点が1つ生まれます。'],
   ];
   const P7 = [
     ['タイポグラフィ', '端末の標準書体だけで、いちばん知りたい数字をいちばん大きく。数字は丸い書体です。'],
     ['余白', '上半分は立体のために空け、情報は下の面にまとめました。'],
     ['色彩', '空とガラスの色は、記録した時刻の光。朝焼け、昼、夕暮れ、夜が、そのまま背景になります。'],
     ['素材感', '上は濃く、下には集まった光がたまる。床には、ガラスを抜けた色が落ちます。'],
-    ['動き', 'かたい形はすぐ止まり、やわらかい形はしばらく揺れます。時間をたどると転がって入れ替わり、空の色も移ります。'],
+    ['動き', '落ちたとき、かたい形は小さくはね、やわらかい形はつぶれて揺れます。時間をたどると転がって入れ替わり、空の色も移ります。'],
     ['一貫性', '同じガラスが、舞台にも、カレンダーにも、アイコンにもあります。'],
     ['愛着', '続けた日が小さなガラスになり、カレンダーと24時間の文字盤に並んでいきます。'],
   ];

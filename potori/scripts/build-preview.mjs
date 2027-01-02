@@ -10,7 +10,7 @@ const js = readdirSync(dir).find((f) => f.startsWith('index-') && f.endsWith('.j
 cpSync(`${dir}/${js}`, `${out}/app.js`);
 cpSync('preview/index.html', `${out}/index.html`);
 writeFileSync(`${out}/app.html`, `<!DOCTYPE html>
-<html lang="ja"><head><meta charset="utf-8"><title>リズム</title>
+<html lang="ja"><head><meta charset="utf-8"><title>ぽとり</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;600;700&family=Nunito:wght@600;700&display=swap">
 <style>html,body{height:100%;margin:0;overflow:hidden}#root{display:flex;height:100%;flex:1}*{-webkit-tap-highlight-color:transparent}::-webkit-scrollbar{display:none}*{scrollbar-width:none}:focus-visible{outline:2px solid #fff!important;outline-offset:0;box-shadow:0 0 0 4px #007F7A}body{font-family:-apple-system,Inter,"Hiragino Sans","Noto Sans JP",sans-serif}</style>

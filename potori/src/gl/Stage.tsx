@@ -14,8 +14,10 @@ type Props = {
   /** browse: なでると時間をさかのぼる / shape: なでると形が変わる / still: 回るだけ */
   mode: 'browse' | 'shape' | 'still';
   onFocus?: (id: string) => void; onShape?: (v: ShapeId) => void;
-  /** 値が変わるたび、床に光の輪が広がる */
+  /** 値が変わるたび、立体がぽとりと落ち、床に光の輪が広がる */
   pulse?: number;
+  /** 床についた瞬間。手応えを返すために使う */
+  onLand?: () => void;
   /** 差す光の時刻 */
   hour?: number;
 };
@@ -26,17 +28,19 @@ const hasGL = () => {
 // 高密度の画面では、少ない画素で描いて拡大する。曲面なので差は見えにくく、電池を使わない
 // 粗い画面では逆に細かく描いて縮め、ふちをなめらかにする
 const DPR = PixelRatio.get(), K = DPR >= 2.5 ? 0.6 : DPR < 1.5 ? 1.7 : 1;
+// 記録するまでは、床から少し浮いて待つ
+const LIFT = 0.42, G = 9;
 const ROT = -0.25, clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 const ease = (v: number) => v * v * (3 - 2 * v);
 
 /** 記録が時間の順に並ぶ、ひと続きの舞台。中央の1つに光が当たり、前後の記録が奥に控える */
-export function Stage({ items, focus, width, height, mode, onFocus, onShape, pulse = 0, hour = 10 }: Props) {
+export function Stage({ items, focus, width, height, mode, onFocus, onShape, pulse = 0, onLand, hour = 10 }: Props) {
   const t = useTheme();
   const [gl] = useState(hasGL);
   const [lost, setLost] = useState(false);
   const at = Math.max(0, items.findIndex((i) => i.id === focus));
-  const live = useRef({ items, at, width, height, mode, onFocus, onShape, hour, dark: 0, still: false });
-  const m = useRef({ pos: at, pv: 0, s: items[at]?.shape ?? 4, v: 0, wob: 0, wv: 0, twist: 0, tv: 0, ring: 1, lamp: lampAt(hour), solo: mode === 'browse' ? 0 : 1, grab: null as null | { pos: number; shape: number }, until: 0, alive: true, raf: 0, kick: () => {} }).current;
+  const live = useRef({ items, at, width, height, mode, onFocus, onShape, onLand, hour, dark: 0, still: false });
+  const m = useRef({ pos: at, pv: 0, s: items[at]?.shape ?? 4, v: 0, wob: 0, wv: 0, twist: 0, tv: 0, ring: 1, lift: mode === 'shape' ? LIFT : 0, lv: 0, sq: 0, sv: 0, drop: false, lamp: lampAt(hour), solo: mode === 'browse' ? 0 : 1, grab: null as null | { pos: number; shape: number }, until: 0, alive: true, raf: 0, kick: () => {} }).current;
 
   // 並びが変わっても、いま見ているものの位置は動かさない
   const old = live.current;
@@ -45,7 +49,7 @@ export function Stage({ items, focus, width, height, mode, onFocus, onShape, pul
     if (i >= 0) m.pos += i - Math.round(m.pos);
   }
   const was = old.items[old.at]?.id;
-  Object.assign(live.current, { items, at, width, height, mode, onFocus, onShape, hour, dark: t.dark ? 1 : 0, still: t.reduceMotion });
+  Object.assign(live.current, { items, at, width, height, mode, onFocus, onShape, onLand, hour, dark: t.dark ? 1 : 0, still: t.reduceMotion });
   if (was !== focus) m.s = items[at]?.shape ?? 4;
 
   // 画面の大きさが変わると描いた絵は消える。落ち着くまで描き続ける
@@ -53,7 +57,7 @@ export function Stage({ items, focus, width, height, mode, onFocus, onShape, pul
   useEffect(redraw, [width, height]); // eslint-disable-line react-hooks/exhaustive-deps
   const shape = items[at]?.shape;
   useEffect(() => { m.kick(); }, [hour, items, at, shape, t.dark, mode, m]);
-  useEffect(() => { if (pulse) { m.ring = live.current.still ? 1 : 0; m.wv += 9; m.kick(); } }, [pulse, m]);
+  useEffect(() => { if (pulse) { if (live.current.still) live.current.onLand?.(); else m.drop = true; m.kick(); } }, [pulse, m]);
   useEffect(() => {
     m.alive = true;
     const a = AppState.addEventListener('change', (v) => { if (v === 'active') { m.until = performance.now() + 700; m.kick(); } });
@@ -96,14 +100,14 @@ export function Stage({ items, focus, width, height, mode, onFocus, onShape, pul
     if (!g.getProgramParameter(P, g.LINK_STATUS)) { setLost(true); return; }
     const C = g.createProgram()!;
     g.attachShader(C, sh(g.VERTEX_SHADER, VERT)); g.attachShader(C, sh(g.FRAGMENT_SHADER, COPY)); g.bindAttribLocation(C, 0, 'p'); g.linkProgram(C);
-    const part = g.getUniformLocation(C, 'part'), tex = g.createTexture(), buf = g.createFramebuffer();
+    const part = g.getUniformLocation(C, 'part'), edge = g.getUniformLocation(C, 'edge'), tex = g.createTexture(), buf = g.createFramebuffer();
     let tw = 0, th = 0;
     g.useProgram(P);
     g.bindBuffer(g.ARRAY_BUFFER, g.createBuffer());
     g.bufferData(g.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), g.STATIC_DRAW);
     g.enableVertexAttribArray(0); g.vertexAttribPointer(0, 2, g.FLOAT, false, 0, 0);
     const u: Record<string, WebGLUniformLocation | null> = {};
-    for (const n of ['res', 'b', 'k', 'flat_', 'crack', 'lump', 'rot', 'tilt', 'dark', 'soft', 'wob', 'time', 'fade', 'pulse', 'lamp']) u[n] = g.getUniformLocation(P, n);
+    for (const n of ['res', 'b', 'k', 'flat_', 'crack', 'lump', 'rot', 'tilt', 'dark', 'soft', 'wob', 'time', 'fade', 'pulse', 'lamp', 'lift']) u[n] = g.getUniformLocation(P, n);
     g.enable(g.BLEND); g.blendFunc(g.ONE, g.ONE_MINUS_SRC_ALPHA); g.enable(g.SCISSOR_TEST);
     let last = 0, clock = 0, slow = 0, k = 1, avg = 16, was = 0, prev = 1, settled = false;
     const f = (n: string, v: number) => g.uniform1f(u[n]!, v);
@@ -137,14 +141,15 @@ export function Stage({ items, focus, width, height, mode, onFocus, onShape, pul
         const mine = i === l.at, s = mine ? m.s : l.items[i]!.shape, q = keyAt(s);
         g.viewport(x, y, W, H); g.scissor(x0, y0, x1 - x0, y1 - y0);
         g.uniform2f(u.res!, W, H); g.uniform4fv(u.b!, new Float32Array(q.balls));
-        f('k', q.k); f('flat_', q.flat); f('crack', q.crack); f('lump', q.lump); f('tilt', 0.34); f('dark', l.dark); f('time', clock);
+        f('k', q.k); f('flat_', q.flat * (mine ? 1 + m.sq : 1)); f('lift', mine ? m.lift : 0); f('crack', q.crack); f('lump', q.lump); f('tilt', 0.34); f('dark', l.dark); f('time', clock);
         // 動いたぶんだけ、転がるように向きが変わる
         f('rot', ROT + rel * 1.15 + (mine ? m.twist : 0)); f('soft', clamp((s - 3.5) / 3, 0, 1)); f('wob', mine ? m.wob : 0); f('fade', fade); f('pulse', mine && m.ring < 1 ? m.ring : 0);
         g.drawArrays(g.TRIANGLES, 0, 3);
       }
       if (low) {
         g.bindFramebuffer(g.FRAMEBUFFER, null); g.useProgram(C); g.viewport(0, 0, FW, FH); g.scissor(0, 0, FW, FH); g.clear(g.COLOR_BUFFER_BIT);
-        g.uniform2f(part, BW / FW, BH / FH); g.drawArrays(g.TRIANGLES, 0, 3);
+        g.uniform2f(part, BW / FW, BH / FH); g.uniform2f(edge, (BW - 1) / FW, (BH - 1) / FH); // 枠の外の古い画素を拾わない
+        g.drawArrays(g.TRIANGLES, 0, 3);
       }
       g.endFrameEXP();
     };
@@ -163,7 +168,7 @@ export function Stage({ items, focus, width, height, mode, onFocus, onShape, pul
       } clock += dt;
       const to = l.items[l.at]?.shape ?? 4, held = !!m.grab, alone = l.mode === 'browse' ? 0 : 1;
       m.solo = l.still ? alone : m.solo + clamp(alone - m.solo, -dt * 4, dt * 4);
-      if (l.still) { m.s = to; if (!held) m.pos = l.at; m.wob = m.v = m.wv = m.pv = m.tv = 0; if (!held) m.twist = 0; m.ring = 1; }
+      if (l.still) { m.s = to; if (!held) m.pos = l.at; m.wob = m.v = m.wv = m.pv = m.tv = 0; if (!held) m.twist = 0; m.ring = 1; m.lift = l.mode === 'shape' ? LIFT : 0; m.lv = m.sq = m.sv = 0; m.drop = false; }
       else {
         // 遠い記録へは、途中を流しながら一気に近づく
         if (!held && Math.abs(l.at - m.pos) > 6) m.pos = l.at - Math.sign(l.at - m.pos) * 6;
@@ -173,13 +178,25 @@ export function Stage({ items, focus, width, height, mode, onFocus, onShape, pul
           if (!held || l.mode !== 'browse') { m.pv += ((l.at - m.pos) * 120 - m.pv * 19) * h; m.pos += m.pv * h; }
           // やわらかいほど、揺れが大きく長く残る
           m.wv += (-m.wob * 70 - m.wv * (13 - soft * 9) + (Math.abs(m.v) + Math.abs(m.pv) * 0.35) * (1 + soft * 11)) * h; m.wob = clamp(m.wob + m.wv * h, -1.3, 1.3);
+          if (l.mode === 'shape') { m.lv += ((LIFT - m.lift) * 90 - m.lv * 13) * h; m.lift += m.lv * h; }
+          else if (m.lift > 0 || m.lv) {
+            m.lv -= G * h; m.lift += m.lv * h;
+            if (m.lift <= 0) {
+              const hit = -m.lv; m.lift = 0;
+              // やわらかいほど大きくつぶれ、かたいほど小さくはねる
+              m.sv -= hit * (0.9 + soft * 1.5); m.wv += hit * (0.5 + soft * 2.5); m.lv = soft < 0.45 && hit > 0.7 ? hit * (0.34 - soft * 0.5) : 0;
+              if (m.drop) { m.drop = false; m.ring = 0; l.onLand?.(); }
+            }
+          } else if (m.drop) { m.drop = false; m.ring = 0; l.onLand?.(); }
+          m.sv += (-m.sq * 260 - m.sv * (20 - soft * 8)) * h; m.sq = clamp(m.sq + m.sv * h, -0.42, 0.25);
           if (!held) { m.tv += (-m.twist * 70 - m.tv * 10) * h; m.twist += m.tv * h; }
         }
         m.ring = Math.min(1, m.ring + dt / 1.1);
       }
       const lamp = lampAt(l.hour), step = l.still ? 1 : Math.min(1, dt * 5);
       m.lamp = m.lamp.map((v, i) => v + (lamp[i]! - v) * step);
-      const calm = now > m.until && m.lamp.every((v, i) => Math.abs(v - lamp[i]!) < 0.004) && m.ring >= 1 && m.solo === alone && Math.abs(to - m.s) + Math.abs(m.v) * 0.1 + Math.abs(m.wob) + Math.abs(m.wv) * 0.1 + Math.abs(l.at - m.pos) + Math.abs(m.pv) * 0.1 + Math.abs(m.twist) + Math.abs(m.tv) * 0.1 < 0.01;
+      const rest = l.mode === 'shape' ? LIFT : 0;
+      const calm = Math.abs(m.lift - rest) + Math.abs(m.lv) * 0.1 + Math.abs(m.sq) + Math.abs(m.sv) * 0.1 < 0.006 && !m.drop && now > m.until && m.lamp.every((v, i) => Math.abs(v - lamp[i]!) < 0.004) && m.ring >= 1 && m.solo === alone && Math.abs(to - m.s) + Math.abs(m.v) * 0.1 + Math.abs(m.wob) + Math.abs(m.wv) * 0.1 + Math.abs(l.at - m.pos) + Math.abs(m.pv) * 0.1 + Math.abs(m.twist) + Math.abs(m.tv) * 0.1 < 0.01;
       // 動いているあいだは速さを、止まった絵は細かさを優先する。止まったら描くのもやめる
       draw(calm ? 1 : k);
       if (!calm && !(held && l.still)) m.raf = requestAnimationFrame(loop); else last = 0;

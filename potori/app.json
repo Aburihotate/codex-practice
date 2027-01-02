@@ -1,14 +1,14 @@
 {
   "expo": {
-    "name": "リズム",
-    "slug": "rhythm",
+    "name": "ぽとり",
+    "slug": "potori",
     "version": "1.0.0",
     "orientation": "default",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.example.rhythm",
+      "bundleIdentifier": "com.example.potori",
       "config": {
         "usesNonExemptEncryption": false
       },
@@ -23,7 +23,7 @@
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.example.rhythm",
+      "package": "com.example.potori",
       "allowBackup": false
     },
     "web": {

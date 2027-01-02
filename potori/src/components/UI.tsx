@@ -20,13 +20,13 @@ const rounded: TextStyle | null = os !== 'ios' ? null : { fontFamily: web ? 'ui-
 export function T({ k = 'body', c, b, style, ...p }: TextProps & { k?: keyof typeof TYPE; c?: string; b?: boolean }) {
   const t = useTheme();
   const [fontSize, lineHeight, w] = TYPE[k];
-  return <RNText {...p} style={[family, { fontSize, lineHeight, fontWeight: b ? '600' : w, color: c ?? (k === 'foot' || k === 'cap' ? t.label2 : t.label) }, style]} />;
+  return <RNText maxFontSizeMultiplier={k === 'large' || k === 'title' ? 1.5 : k === 'cap' ? 1.3 : undefined} {...p} style={[family, { fontSize, lineHeight, fontWeight: b ? '600' : w, color: c ?? (k === 'foot' || k === 'cap' ? t.label2 : t.label) }, style]} />;
 }
 /** 数と単位。単位は小さく、色を引く */
 export function Num({ parts, size = 32 }: { parts: [string, string][]; size?: number }) {
   const t = useTheme();
   return (
-    <RNText style={[family, { lineHeight: size * 1.2 }]}>
+    <RNText maxFontSizeMultiplier={1.35} style={[family, { lineHeight: size * 1.2 }]}>
       {parts.map(([n, u], i) => (
         <RNText key={i}>
           <RNText style={[rounded, { fontSize: size, fontWeight: '600', color: t.label }]}>{n}</RNText>

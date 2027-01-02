@@ -27,7 +27,7 @@ export function Welcome({ open, onDone }: { open: boolean; onDone: () => void })
     <Modal visible={open} animationType="slide" onRequestClose={onDone}>
       <View style={{ flex: 1, backgroundColor: t.dark ? '#000000' : '#FFFFFF' }}>
         <ScrollView contentContainerStyle={{ paddingTop: inset.top + 8, paddingHorizontal: 32, paddingBottom: 120, alignItems: 'center', gap: 28 }}>
-          <View style={{ alignItems: 'center' }}><Stage items={items} focus="hello" width={w} height={w * 0.6} mode="still" /><T k="large" accessibilityRole="header" style={{ textAlign: 'center', marginTop: 0 }}>ようこそ、リズムへ</T></View>
+          <View style={{ alignItems: 'center' }}><Stage items={items} focus="hello" width={w} height={w * 0.6} mode="still" /><T k="large" accessibilityRole="header" style={{ textAlign: 'center', marginTop: 0 }}>ようこそ、ぽとりへ</T></View>
           <View style={{ gap: 24, maxWidth: 420 }}>
             {ROWS.map(([i, a, b]) => <View key={a} style={{ flexDirection: 'row', gap: 18, alignItems: 'center' }}><View style={{ width: 34, alignItems: 'center' }}><Icon name={i} color={t.tint} size={32} /></View><View style={{ flex: 1, gap: 2 }}><T k="head">{a}</T><T k="sub" c={t.label2}>{b}</T></View></View>)}
           </View>
