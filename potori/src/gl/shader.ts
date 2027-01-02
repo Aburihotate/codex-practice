@@ -82,7 +82,7 @@ void main(){
     // 波長ごとに、わずかに曲がり方が違う
     vec3 nw=n; nw.xz=un*nw.xz;
     vec3 back=vec3(thru(normalize(ex+nw*.05),th).r,thru(ex,th).g,thru(normalize(ex-nw*.07),th).b);
-    vec3 tr=exp(-sig*(th+.16))*back;
+    vec3 tr=exp(-sig*(th+.16+.26*smoothstep(.6,.42,flat_)))*back; // 薄く広がる形でも、ほかと同じ深さの色にする
     // 中で集まった光が、光源と反対側の下に明るくたまる
     float ga=max(dot(n,normalize(vec3(-L.x*1.2,-.5,-L.z*.2)-rd*.55)),0.);
     vec3 glow=mix(gc,gc*.92+.1,soft)*(pow(ga,2.6)*.62+.05+dark*.1)*(1.-exp(-th*2.6));
