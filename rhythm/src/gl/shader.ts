@@ -7,7 +7,7 @@ export const VERT = `attribute vec2 p; varying vec2 v; void main(){ v=p; gl_Posi
 export const FRAG = `precision highp float;
 varying vec2 v;
 uniform vec2 res; uniform vec4 b[7];
-uniform float k, flat_, crack, lump, rot, tilt, dark, soft, wob, time, fade, pulse;
+uniform float k, flat_, crack, lump, rot, tilt, dark, soft, wob, time, fade, pulse; uniform vec3 lamp;
 const float FL=-.6, Z=.262;
 mat2 un;
 float map(vec3 p){
@@ -32,14 +32,14 @@ vec3 env(vec3 d){
   c+=vec3(1.55,1.55,1.5)*panel(d,normalize(vec3(-.42,.86,.42)),vec2(.62,.3));
   c+=vec3(.8,.9,.95)*panel(d,normalize(vec3(.95,.34,.15)),vec2(.13,.62));
   c+=vec3(.5,.8,.85)*panel(d,normalize(vec3(-.2,.25,-1.)),vec2(.9,.3))*(.5+dark*.8);
-  return c;
+  return c*lamp;
 }
 // ガラス越しに見える世界。下は自分の影で暗く、上と奥は明るい。だから上が濃く、下が明るい
 vec3 thru(vec3 d,float th){
   float y=d.y; vec3 c=mix(mix(vec3(.90,.97,.97),vec3(.60,.76,.78),smoothstep(.08,.5,th)),vec3(1.18,1.18,1.16),smoothstep(-.62,.30,y))*mix(1.,.46,dark);
   float side=smoothstep(.5,.98,abs(d.x)); c*=1.-.5*side;
   c+=vec3(1.1)*panel(d,normalize(vec3(.1,.5,-.86)),vec2(.75,.34))*mix(.45,.8,dark);
-  return c;
+  return c*mix(vec3(1.),lamp,.4);
 }
 void main(){
   un=mat2(cos(rot),-sin(rot),sin(rot),cos(rot));
@@ -61,7 +61,7 @@ void main(){
     float edge=smoothstep(1.66,.9,length(fw*vec2(.95,.9))), oc=1.,th=0.;
     if(edge>0.) for(int i=1;i<9;i++){ float h=.016*float(i)*float(i)+.02; float d=map(f+L*h); oc=min(oc,.5+.5*d/(h*.42+.03)); th+=max(-d,0.)*(.032*float(i)); }
     float sh=1.-smoothstep(0.,1.,clamp(oc,0.,1.)), lens=1.-exp(-th*30.);
-    vec3 cs=mix(mix(vec3(.16,.34,.38),vec3(.0,.02,.03),dark),mix(vec3(.08,.80,.78),vec3(.05,.62,.60),dark),lens*mix(.82,.55,dark));
+    vec3 cs=mix(mix(vec3(.16,.34,.38),vec3(.0,.02,.03),dark),mix(vec3(.08,.80,.78),vec3(.05,.62,.60),dark),lens*mix(.82,.55,dark))*mix(vec3(1.),lamp,.7);
     float a=sh*edge*mix(.34,.6,dark)*(1.+lens*.35);
     o=vec4(cs*a,a);
     // 記録した瞬間、床を光の輪が広がる
@@ -87,11 +87,14 @@ void main(){
     vec3 glow=mix(vec3(.12,.86,.80),vec3(.28,.92,.92),soft)*(pow(ga,3.)*.5+.03+dark*.1)*(1.-exp(-th*2.6));
     float fr=.04+.96*pow(1.-nv,5.);
     float ao=mix(.62,1.,smoothstep(.0,.42*flat_,p.y-FL));
-    vec3 c=(tr*.9+glow)*ao+env(r)*fr*mix(1.,.8,dark);
-    c+=vec3(1.,1.,.98)*panel(r,normalize(vec3(-.42,.86,.42)),vec2(.5,.22))*.42;
+    vec3 c=(tr*.9+glow*mix(vec3(1.),lamp,.45))*ao+env(r)*fr*mix(1.,.8,dark);
+    c+=lamp*panel(r,normalize(vec3(-.42,.86,.42)),vec2(.5,.22))*.42;
     c+=vec3(.9,1.,1.)*panel(r,normalize(vec3(.95,.34,.15)),vec2(.1,.5))*.16;
     c=c/(1.+max(c-.82,0.)*.62);
     o=mix(o,vec4(clamp(c,0.,1.),1.),cov);
   }
   gl_FragColor=o*fade;
 }`;
+
+/** 粗く描いた絵を、なめらかに引きのばして画面へ写す */
+export const COPY = `precision highp float; varying vec2 v; uniform sampler2D tex; uniform vec2 part; void main(){ gl_FragColor=texture2D(tex,(v*.5+.5)*part); }`;

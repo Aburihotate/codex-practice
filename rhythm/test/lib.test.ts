@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { stats, trend, usualHour, usualShape, weeks, notice } from '../src/lib/insights.ts';
+import { lampAt, nearest, skyAt } from '../src/light.ts';
 import { keyAt } from '../src/gl/keys.ts';
 import { toCsv, reportText } from '../src/lib/report.ts';
 import { DAY, HOUR } from '../src/lib/date.ts';
@@ -39,4 +40,10 @@ test('立体の補間は範囲の外でも有限', () => { for (let s = 0; s <= 
 test('案内と書き出し', () => {
   assert.ok(notice({ flags: ['blood'] })); assert.equal(notice({ color: 'brown', flags: [] }), null);
   assert.ok(toCsv([{ ...e(0), note: '=A1' }]).includes(`"'=A1"`)); assert.match(reportText(stats([e(1)], 28, now)), /回数: 1回/);
+});
+
+test('光は0時をまたいで連続し、近いほうへ回る', () => {
+  assert.equal(skyAt(24, false), skyAt(0, false)); assert.deepEqual(lampAt(23.9999).map((v) => +v.toFixed(2)), lampAt(0).map((v) => +v.toFixed(2)));
+  for (let h = -24; h <= 48; h += 0.25) assert.match(skyAt(h, h % 2 === 0), /^#[0-9a-f]{6}$/);
+  assert.equal(nearest(23, 1), 25); assert.equal(nearest(1, 23), -1); assert.equal(nearest(7, 7), 7);
 });

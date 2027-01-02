@@ -13,7 +13,7 @@ const out=await p.evaluate(({VERT,FRAG,ks,W,H,thumbs})=>{
  g.bindBuffer(g.ARRAY_BUFFER,g.createBuffer());g.bufferData(g.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),g.STATIC_DRAW);g.enableVertexAttribArray(0);g.bindAttribLocation(P,0,'p');g.vertexAttribPointer(g.getAttribLocation(P,'p'),2,g.FLOAT,false,0,0);
  const u=(n,v)=>g.uniform1f(g.getUniformLocation(P,n),v);const res=[];
  ks.forEach(({key,s,dark})=>{g.viewport(0,0,W,H);g.uniform2f(g.getUniformLocation(P,'res'),W,H);g.uniform4fv(g.getUniformLocation(P,'b'),new Float32Array(key.balls));
-  u('k',key.k);u('flat_',key.flat);u('crack',key.crack);u('lump',key.lump);u('rot',-.25);u('tilt',.34);u('dark',dark);u('soft',Math.max(0,Math.min(1,(s-3.5)/3)));u('wob',0);u('time',0);u('fade',1);u('pulse',0);
+  u('k',key.k);u('flat_',key.flat);u('crack',key.crack);u('lump',key.lump);u('rot',-.25);u('tilt',.34);u('dark',dark);u('soft',Math.max(0,Math.min(1,(s-3.5)/3)));u('wob',0);u('time',0);u('fade',1);u('pulse',0);g.uniform3f(g.getUniformLocation(P,'lamp'),1,1,1);
   g.clearColor(0,0,0,0);g.clear(g.COLOR_BUFFER_BIT);g.drawArrays(g.TRIANGLES,0,3);const d=c.toDataURL();res.push(d);const i=new Image();i.src=d;i.style.cssText='width:100%;background:'+(dark?'#1c1c1e':'#fff');document.body.append(i)});return res},
  {VERT,FRAG,W,H,thumbs,ks:(thumbs?[1,2,3,4,5,6,7].map(s=>[s,0]):[[1,0],[2,0],[3,0],[4,0],[5,0],[6,0],[7,0],[4,1]]).map(([s,dark])=>({key:keyAt(s),s,dark}))});
 if(thumbs)fs.writeFileSync(new URL('../src/gl/thumbs.ts',import.meta.url),'/** shader.tsで描いた小さな姿。scripts/render-thumbs.mjs で作り直せる */\nexport const THUMBS = [\n'+out.map(x=>`  '${x}',\n`).join('')+'] as const;\n');

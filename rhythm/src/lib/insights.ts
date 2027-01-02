@@ -34,7 +34,7 @@ export function stats(all: Entry[], days: number, now: number, shift = 0): Stats
 }
 
 /** いつもの時間。記録の6割が入る最も狭い幅(1〜3時間)。なければ、3時間に4割以上のときだけ言う */
-export function usualHour(es: Entry[]): { from: number; to: number; hours: number[] } | null {
+export function usualHour(es: Entry[]): { from: number; to: number; count: number } | null {
   const hours = Array(24).fill(0) as number[];
   for (const e of es) hours[new Date(e.at).getHours()]!++;
   if (es.length < 5) return null;
@@ -45,7 +45,7 @@ export function usualHour(es: Entry[]): { from: number; to: number; hours: numbe
       for (let k = 0; k < w; k++) n += hours[(h + k) % 24]!;
       if (n > best) { best = n; from = h; }
     }
-    if (best / es.length >= need) return { from, to: ((from + w - 1) % 24) + 1, hours };
+    if (best / es.length >= need) return { from, to: ((from + w - 1) % 24) + 1, count: best };
   }
   return null;
 }

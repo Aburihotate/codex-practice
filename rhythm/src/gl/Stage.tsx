@@ -4,8 +4,9 @@ import { AppState, PanResponder, PixelRatio, Platform, View, type ViewStyle } fr
 import { Thumb } from '../components/UI';
 import { useTheme } from '../theme';
 import type { ShapeId } from '../types';
+import { lampAt } from '../light';
 import { keyAt } from './keys';
-import { FRAG, VERT } from './shader';
+import { COPY, FRAG, VERT } from './shader';
 
 export type Item = { id: string; shape: number };
 type Props = {
@@ -15,6 +16,8 @@ type Props = {
   onFocus?: (id: string) => void; onShape?: (v: ShapeId) => void;
   /** 値が変わるたび、床に光の輪が広がる */
   pulse?: number;
+  /** 差す光の時刻 */
+  hour?: number;
 };
 const hasGL = () => {
   if (Platform.OS !== 'web') return true;
@@ -22,19 +25,18 @@ const hasGL = () => {
 };
 // 高密度の画面では、少ない画素で描いて拡大する。曲面なので差は見えにくく、電池を使わない
 // 粗い画面では逆に細かく描いて縮め、ふちをなめらかにする
-const DPR = PixelRatio.get(), FINE = DPR >= 2.5 ? 0.6 : DPR < 1.5 ? 1.7 : 1;
+const DPR = PixelRatio.get(), K = DPR >= 2.5 ? 0.6 : DPR < 1.5 ? 1.7 : 1;
 const ROT = -0.25, clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 const ease = (v: number) => v * v * (3 - 2 * v);
 
 /** 記録が時間の順に並ぶ、ひと続きの舞台。中央の1つに光が当たり、前後の記録が奥に控える */
-export function Stage({ items, focus, width, height, mode, onFocus, onShape, pulse = 0 }: Props) {
+export function Stage({ items, focus, width, height, mode, onFocus, onShape, pulse = 0, hour = 10 }: Props) {
   const t = useTheme();
   const [gl] = useState(hasGL);
   const [lost, setLost] = useState(false);
-  const [K, setK] = useState(FINE);
   const at = Math.max(0, items.findIndex((i) => i.id === focus));
-  const live = useRef({ items, at, width, height, mode, onFocus, onShape, dark: 0, still: false });
-  const m = useRef({ pos: at, pv: 0, s: items[at]?.shape ?? 4, v: 0, wob: 0, wv: 0, twist: 0, tv: 0, ring: 1, solo: mode === 'browse' ? 0 : 1, grab: null as null | { pos: number; shape: number }, alive: true, raf: 0, kick: () => {} }).current;
+  const live = useRef({ items, at, width, height, mode, onFocus, onShape, hour, dark: 0, still: false });
+  const m = useRef({ pos: at, pv: 0, s: items[at]?.shape ?? 4, v: 0, wob: 0, wv: 0, twist: 0, tv: 0, ring: 1, lamp: lampAt(hour), solo: mode === 'browse' ? 0 : 1, grab: null as null | { pos: number; shape: number }, until: 0, alive: true, raf: 0, kick: () => {} }).current;
 
   // 並びが変わっても、いま見ているものの位置は動かさない
   const old = live.current;
@@ -43,15 +45,18 @@ export function Stage({ items, focus, width, height, mode, onFocus, onShape, pul
     if (i >= 0) m.pos += i - Math.round(m.pos);
   }
   const was = old.items[old.at]?.id;
-  Object.assign(live.current, { items, at, width, height, mode, onFocus, onShape, dark: t.dark ? 1 : 0, still: t.reduceMotion });
+  Object.assign(live.current, { items, at, width, height, mode, onFocus, onShape, hour, dark: t.dark ? 1 : 0, still: t.reduceMotion });
   if (was !== focus) m.s = items[at]?.shape ?? 4;
 
+  // 画面の大きさが変わると描いた絵は消える。落ち着くまで描き続ける
+  const redraw = () => { m.until = performance.now() + 700; m.kick(); };
+  useEffect(redraw, [width, height]); // eslint-disable-line react-hooks/exhaustive-deps
   const shape = items[at]?.shape;
-  useEffect(() => { m.kick(); }, [K, items, at, shape, width, t.dark, mode, m]);
+  useEffect(() => { m.kick(); }, [hour, items, at, shape, t.dark, mode, m]);
   useEffect(() => { if (pulse) { m.ring = live.current.still ? 1 : 0; m.wv += 9; m.kick(); } }, [pulse, m]);
   useEffect(() => {
     m.alive = true;
-    const a = AppState.addEventListener('change', (v) => v === 'active' && m.kick());
+    const a = AppState.addEventListener('change', (v) => { if (v === 'active') { m.until = performance.now() + 700; m.kick(); } });
     return () => { m.alive = false; cancelAnimationFrame(m.raf); m.raf = 0; a.remove(); };
   }, [m]);
 
@@ -87,20 +92,36 @@ export function Stage({ items, focus, width, height, mode, onFocus, onShape, pul
   const start = (g: ExpoWebGLRenderingContext) => {
     const sh = (type: number, src: string) => { const x = g.createShader(type)!; g.shaderSource(x, src); g.compileShader(x); return x; };
     const P = g.createProgram()!;
-    g.attachShader(P, sh(g.VERTEX_SHADER, VERT)); g.attachShader(P, sh(g.FRAGMENT_SHADER, FRAG)); g.linkProgram(P);
+    g.attachShader(P, sh(g.VERTEX_SHADER, VERT)); g.attachShader(P, sh(g.FRAGMENT_SHADER, FRAG)); g.bindAttribLocation(P, 0, 'p'); g.linkProgram(P);
     if (!g.getProgramParameter(P, g.LINK_STATUS)) { setLost(true); return; }
+    const C = g.createProgram()!;
+    g.attachShader(C, sh(g.VERTEX_SHADER, VERT)); g.attachShader(C, sh(g.FRAGMENT_SHADER, COPY)); g.bindAttribLocation(C, 0, 'p'); g.linkProgram(C);
+    const part = g.getUniformLocation(C, 'part'), tex = g.createTexture(), buf = g.createFramebuffer();
+    let tw = 0, th = 0;
     g.useProgram(P);
     g.bindBuffer(g.ARRAY_BUFFER, g.createBuffer());
     g.bufferData(g.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), g.STATIC_DRAW);
-    const loc = g.getAttribLocation(P, 'p');
-    g.enableVertexAttribArray(loc); g.vertexAttribPointer(loc, 2, g.FLOAT, false, 0, 0);
+    g.enableVertexAttribArray(0); g.vertexAttribPointer(0, 2, g.FLOAT, false, 0, 0);
     const u: Record<string, WebGLUniformLocation | null> = {};
-    for (const n of ['res', 'b', 'k', 'flat_', 'crack', 'lump', 'rot', 'tilt', 'dark', 'soft', 'wob', 'time', 'fade', 'pulse']) u[n] = g.getUniformLocation(P, n);
+    for (const n of ['res', 'b', 'k', 'flat_', 'crack', 'lump', 'rot', 'tilt', 'dark', 'soft', 'wob', 'time', 'fade', 'pulse', 'lamp']) u[n] = g.getUniformLocation(P, n);
     g.enable(g.BLEND); g.blendFunc(g.ONE, g.ONE_MINUS_SRC_ALPHA); g.enable(g.SCISSOR_TEST);
-    let last = 0, clock = 0, slow = 0, k = FINE, avg = 16, was = 0, prev = FINE, settled = false;
+    let last = 0, clock = 0, slow = 0, k = 1, avg = 16, was = 0, prev = 1, settled = false;
     const f = (n: string, v: number) => g.uniform1f(u[n]!, v);
-    const draw = () => {
-      const l = live.current, BW = g.drawingBufferWidth, BH = g.drawingBufferHeight, d = BW / Math.max(1, l.width);
+    const draw = (q0 = 1) => {
+      const FW = g.drawingBufferWidth, FH = g.drawingBufferHeight, low = q0 < 1;
+      if (low) {
+        g.bindTexture(g.TEXTURE_2D, tex); g.bindFramebuffer(g.FRAMEBUFFER, buf);
+        if (tw !== FW || th !== FH) {
+          tw = FW; th = FH;
+          g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, FW, FH, 0, g.RGBA, g.UNSIGNED_BYTE, null);
+          for (const f of [g.TEXTURE_MIN_FILTER, g.TEXTURE_MAG_FILTER]) g.texParameteri(g.TEXTURE_2D, f, g.LINEAR);
+          for (const f of [g.TEXTURE_WRAP_S, g.TEXTURE_WRAP_T]) g.texParameteri(g.TEXTURE_2D, f, g.CLAMP_TO_EDGE);
+          g.framebufferTexture2D(g.FRAMEBUFFER, g.COLOR_ATTACHMENT0, g.TEXTURE_2D, tex, 0);
+        }
+      }
+      g.useProgram(P);
+      g.uniform3f(u.lamp!, m.lamp[0]!, m.lamp[1]!, m.lamp[2]!);
+      const l = live.current, BW = Math.round(FW * q0), BH = Math.round(FH * q0), d = BW / Math.max(1, l.width);
       g.scissor(0, 0, BW, BH); g.clearColor(0, 0, 0, 0); g.clear(g.COLOR_BUFFER_BIT);
       const base = Math.min(l.width, 460) * 0.94, order: number[] = [];
       for (let i = Math.max(0, Math.floor(m.pos) - 2); i <= Math.min(l.items.length - 1, Math.ceil(m.pos) + 2); i++) order.push(i);
@@ -121,6 +142,10 @@ export function Stage({ items, focus, width, height, mode, onFocus, onShape, pul
         f('rot', ROT + rel * 1.15 + (mine ? m.twist : 0)); f('soft', clamp((s - 3.5) / 3, 0, 1)); f('wob', mine ? m.wob : 0); f('fade', fade); f('pulse', mine && m.ring < 1 ? m.ring : 0);
         g.drawArrays(g.TRIANGLES, 0, 3);
       }
+      if (low) {
+        g.bindFramebuffer(g.FRAMEBUFFER, null); g.useProgram(C); g.viewport(0, 0, FW, FH); g.scissor(0, 0, FW, FH); g.clear(g.COLOR_BUFFER_BIT);
+        g.uniform2f(part, BW / FW, BH / FH); g.drawArrays(g.TRIANGLES, 0, 3);
+      }
       g.endFrameEXP();
     };
     const loop = (now: number) => {
@@ -132,9 +157,9 @@ export function Stage({ items, focus, width, height, mode, onFocus, onShape, pul
       if (slow > 8 && !settled) {
         // 落としても速くならないなら(省電力で30コマに抑えられている場合など)、元の細かさに戻して終わる
         if (was && avg > was * 0.88) { k = prev; settled = true; }
-        else if (k > 0.45) { was = avg; prev = k; k = k > 1 ? 1 : k > 0.6 ? 0.6 : 0.42; }
+        else if (k > 0.4) { was = avg; prev = k; k = k > 0.9 ? 0.6 : 0.36; }
         else settled = true;
-        slow = -6; setK(k);
+        slow = -6;
       } clock += dt;
       const to = l.items[l.at]?.shape ?? 4, held = !!m.grab, alone = l.mode === 'browse' ? 0 : 1;
       m.solo = l.still ? alone : m.solo + clamp(alone - m.solo, -dt * 4, dt * 4);
@@ -152,19 +177,21 @@ export function Stage({ items, focus, width, height, mode, onFocus, onShape, pul
         }
         m.ring = Math.min(1, m.ring + dt / 1.1);
       }
-      draw();
-      const calm = m.ring >= 1 && m.solo === alone && Math.abs(to - m.s) + Math.abs(m.v) * 0.1 + Math.abs(m.wob) + Math.abs(m.wv) * 0.1 + Math.abs(l.at - m.pos) + Math.abs(m.pv) * 0.1 + Math.abs(m.twist) + Math.abs(m.tv) * 0.1 < 0.01;
-      // 止まったら描くのもやめる
+      const lamp = lampAt(l.hour), step = l.still ? 1 : Math.min(1, dt * 5);
+      m.lamp = m.lamp.map((v, i) => v + (lamp[i]! - v) * step);
+      const calm = now > m.until && m.lamp.every((v, i) => Math.abs(v - lamp[i]!) < 0.004) && m.ring >= 1 && m.solo === alone && Math.abs(to - m.s) + Math.abs(m.v) * 0.1 + Math.abs(m.wob) + Math.abs(m.wv) * 0.1 + Math.abs(l.at - m.pos) + Math.abs(m.pv) * 0.1 + Math.abs(m.twist) + Math.abs(m.tv) * 0.1 < 0.01;
+      // 動いているあいだは速さを、止まった絵は細かさを優先する。止まったら描くのもやめる
+      draw(calm ? 1 : k);
       if (!calm && !(held && l.still)) m.raf = requestAnimationFrame(loop); else last = 0;
     };
     m.kick = () => { if (!m.raf && m.alive) m.raf = requestAnimationFrame(loop); };
     if (!live.current.still) m.tv = 3.4; // 開いたときに、ひと呼吸だけ回って立体だと伝える
-    draw(); m.kick();
+    draw(); redraw();
   };
 
   return (
     <View {...pan.panHandlers} style={[{ width, height, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }, Platform.OS === 'web' && ({ touchAction: 'pan-y', cursor: 'grab', userSelect: 'none' } as unknown as ViewStyle)]} aria-hidden>
-      {gl && !lost ? <GLView onContextCreate={start} style={{ width: width * K, height: height * K, transform: [{ scale: 1 / K }], pointerEvents: 'none' }} /> : items[at] && <Thumb id={clamp(Math.round(items[at].shape), 1, 7) as ShapeId} width={Math.min(width, 340)} />}
+      {gl && !lost ? <GLView onLayout={redraw} onContextCreate={start} style={{ width: width * K, height: height * K, transform: [{ scale: 1 / K }], pointerEvents: 'none' }} /> : items[at] && <Thumb id={clamp(Math.round(items[at].shape), 1, 7) as ShapeId} width={Math.min(width, 340)} />}
     </View>
   );
 }

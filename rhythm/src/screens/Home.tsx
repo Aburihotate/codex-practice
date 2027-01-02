@@ -8,6 +8,7 @@ import { Page } from '../components/Page';
 import { Fade, GlassButton, Num, Segmented, T, Tap } from '../components/UI';
 import { Stage, type Item } from '../gl/Stage';
 import { DAY, HOUR, MIN, addDays, fmtDay, fmtRelativeDay, fmtTime, startOfDay } from '../lib/date';
+import { hourOf } from '../light';
 import { byTime, stats } from '../lib/insights';
 import { detailText } from '../lib/report';
 import { buzz, useStore } from '../store';
@@ -70,24 +71,27 @@ export function Home({ draft, isNew, setDraft, focus, setFocus, pulse, onEdit, o
   const info = shapeOf(draft?.shape ?? cur?.shape ?? 4), isLast = cur?.id === last?.id;
   const detail = cur ? [isLast ? `${fmtRelativeDay(cur.at, now)} ${fmtTime(cur.at)}` : '', detailText(cur), cur.note].filter(Boolean).join('、') : '';
 
+  // 空もガラスも、見ている記録の時刻の光になる
+  const hour = draft || cur ? hourOf((draft ?? cur!).at) : hourOf(now);
+
   return (
-    <Page hero title={editing ? (isNew ? '記録' : '編集') : '概要'} scroll={scroll} action={editing ? undefined : <GlassButton icon="more" label="設定" onPress={onSettings} />}>
+    <Page hero hour={hour} title={editing ? (isNew ? '記録' : '編集') : '概要'} scroll={scroll} action={editing ? undefined : <GlassButton icon="more" label="設定" onPress={onSettings} />}>
       <View style={{ height: 98, alignItems: 'center' }}>
         {editing ? (
           <Fade key={`e${info.id}`} style={{ alignItems: 'center', gap: 2 }}>
-            <T k="sub" b c={t.tint}>{isNew ? '記録' : '編集'}</T><T style={{ fontSize: 40, lineHeight: 50, fontWeight: '700', letterSpacing: 0.5 }}>{info.name}</T><T k="sub" c={t.label2}>{info.desc}</T>
+            <T k="sub" b c={t.deep}>{isNew ? '記録' : '編集'}</T><T style={{ fontSize: 40, lineHeight: 50, fontWeight: '700', letterSpacing: 0.5 }}>{info.name}</T><T k="sub" c={t.label2}>{info.desc}</T>
           </Fade>
         ) : !cur ? (
           <Fade key="none" style={{ alignItems: 'center', gap: 4, paddingTop: 44 }}><T k="title" accessibilityRole="header">最初の記録をつけましょう</T><T c={t.label2}>数日つけると、リズムが見えてきます。</T></Fade>
         ) : (
           <Fade key={isLast ? 'last' : cur.id} style={{ alignItems: 'center', gap: 0 }}>
-            <T k="sub" b c={t.tint}>{isLast ? '前回から' : fmtDay(cur.at)}</T>
+            <T k="sub" b c={t.deep}>{isLast ? '前回から' : fmtDay(cur.at)}</T>
             <Num parts={isLast ? elapsed(now - cur.at) : [[fmtTime(cur.at), '']]} size={isLast && now - cur.at < MIN ? 44 : 56} />
           </Fade>
         )}
       </View>
       <View style={{ marginHorizontal: -16, alignItems: 'center' }}>
-        <Stage items={items} focus={draft?.id ?? cur?.id ?? 'first'} width={width} height={stageH} mode={editing ? 'shape' : cur ? 'browse' : 'still'} pulse={pulse}
+        <Stage items={items} focus={draft?.id ?? cur?.id ?? 'first'} width={width} height={stageH} mode={editing ? 'shape' : cur ? 'browse' : 'still'} pulse={pulse} hour={hour}
           onFocus={(id) => { if (id !== cur?.id) { buzz('tick'); setFocus(id); } }} onShape={(shape) => { buzz('tick'); setDraft({ shape }); }} />
       </View>
 

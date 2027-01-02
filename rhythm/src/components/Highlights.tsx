@@ -4,6 +4,7 @@ import { DAY, fmtRelativeDay } from '../lib/date';
 import { notice, stats, trend, usualHour } from '../lib/insights';
 import { R, useTheme } from '../theme';
 import type { Entry } from '../types';
+import { Dial24 } from './Dial24';
 import { Icon } from './Icon';
 import type { IconProps } from './icons';
 import { Num, T } from './UI';
@@ -20,16 +21,10 @@ export function Highlights({ entries, now }: { entries: Entry[]; now: number }) 
       {alert}
       <T k="title" accessibilityRole="header" style={{ paddingHorizontal: 4, marginTop: 4 }}>ハイライト</T>
       <T k="sub" c={t.label2} style={{ paddingHorizontal: 4, marginTop: -10 }}>直近4週間の記録から</T>
-      {hour && (
-        <Card icon="clock" title="時間" text={hour.to - hour.from === 1 ? `いつも、${hour.from}時台です。` : `いつも、${hour.from}時から${hour.to}時ごろです。`}>
-          <View accessible accessibilityLabel="時間帯の分布">
-            <View style={{ flexDirection: 'row', alignItems: 'flex-end', height: 72, gap: 2 }}>
-              {hour.hours.map((n, h) => { const on = (h - hour.from + 24) % 24 < hour.to - hour.from; return <View key={h} style={{ flex: 1, height: n ? Math.max(8, (n / Math.max(...hour.hours)) * 72) : 4, borderRadius: 4, backgroundColor: on ? t.mark : n ? t.dim : t.fill }} />; })}
-            </View>
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 6 }}>{['0時', '6時', '12時', '18時', '24時'].map((l) => <T key={l} k="cap">{l}</T>)}</View>
-          </View>
-        </Card>
-      )}
+      <Card icon="clock" title="時間" text={hour ? 'あなたのリズム' : '時間は、まだばらついています。'}>
+        <Dial24 entries={m.entries} now={now} title={hour ? (hour.to - hour.from === 1 ? `${hour.from}時台` : `${hour.from}〜${hour.to}時`) : 'さまざま'} note={hour ? `${m.count}回中${hour.count}回` : `${m.count}回`} />
+        <T k="sub" c={t.label2}>角度が時刻、外側ほど新しい日です。時間がそろうほど、玉が1本の線に近づきます。</T>
+      </Card>
       {tr && (
         <Card icon="trend" title="回数" text={tr.title}>
           {([['直近4週間', m.perWeek, t.mark, t.dark ? '#00302D' : '#FFFFFF'], ['前の4週間', prev.perWeek, t.dim, t.label2]] as const).map(([l, v, c, f]) => (

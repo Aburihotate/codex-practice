@@ -5,11 +5,11 @@ import { inFrame, initialTheme, isPreview, os } from './env';
 
 // 色はシステムの役割名で持つ。独自の色は、差し色の1色だけ
 const light = {
-  dark: false, sky: '#D5EBEB', bg: '#F2F2F7', card: '#FFFFFF', elevated: '#F2F2F7', label: '#000000', label2: '#63636A', label3: '#8A8A8E', sep: '#3C3C4329', fill: '#7676801F',
+  dark: false, deep: '#00605C', bg: '#F2F2F7', card: '#FFFFFF', elevated: '#F2F2F7', label: '#000000', label2: '#54545B', label3: '#8A8A8E', sep: '#3C3C4329', fill: '#7676801F',
   tint: '#007F7A', onTint: '#FFFFFF', mark: '#00A39B', band: '#00A39B1F', dim: '#C7C7CC', red: '#D70015', glass: '#FFFFFFB8',
 };
 const dark: typeof light = {
-  dark: true, sky: '#0C2A29', bg: '#000000', card: '#1C1C1E', elevated: '#1C1C1E', label: '#FFFFFF', label2: '#AEAEB2', label3: '#8E8E93', sep: '#54545899', fill: '#7676803D',
+  dark: true, deep: '#5FE3D9', bg: '#000000', card: '#1C1C1E', elevated: '#1C1C1E', label: '#FFFFFF', label2: '#AEAEB2', label3: '#8E8E93', sep: '#54545899', fill: '#7676803D',
   tint: '#4CD9CF', onTint: '#00302D', mark: '#40CBC1', band: '#40CBC12B', dim: '#48484A', red: '#FF6961', glass: '#2C2C2EB8',
 };
 export type Theme = typeof light & { reduceMotion: boolean };
