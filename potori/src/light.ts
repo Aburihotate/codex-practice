@@ -23,3 +23,16 @@ export const skyAt = (h: number, dark: boolean): string => {
 };
 /** いまの値から、近いほうの回り方で次の時刻へ。23時から1時へは、2時間だけ進む */
 export const nearest = (from: number, to: number) => from + wrap(to - from + 12) - 12;
+
+/**
+ * 空の光源の場所。朝は左の低いところ、昼は真上、夕方は右の低いところ、夜は高い月。
+ * x: 左-1〜右1 / y: 低い0〜高い1。0時をまたいでも途切れない
+ */
+export const sunAt = (h: number) => ({ x: -Math.sin((h / 12) * Math.PI), y: 0.5 + 0.5 * Math.cos((h / 6) * Math.PI) });
+/** ガラスと影に使う、光の来る向き */
+export const rayAt = (h: number): number[] => {
+  const s = sunAt(h), v = [s.x * 0.82 - 0.1, 0.5 + s.y * 0.42, 0.4], n = Math.hypot(...v);
+  return v.map((x) => x / n);
+};
+/** 夜の深さ。0は昼、1は夜 */
+export const nightAt = (h: number) => { const v = wrap(h), d = Math.min(v, 24 - v); return Math.max(0, Math.min(1, (6.2 - d) / 2.4)); };

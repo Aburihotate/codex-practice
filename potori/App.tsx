@@ -1,6 +1,7 @@
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, BackHandler, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
+import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { confirm, ConfirmHost } from './src/components/Confirm';
 import { Glass } from './src/components/Glass';
@@ -85,6 +86,10 @@ function Shell() {
       </View>
       {away && <View style={StyleSheet.absoluteFill}><History view={hist} setView={setHist} onEdit={(e) => begin(e)} onAdd={(at) => begin(undefined, at)} /></View>}
 
+      {/* 操作の層の裏では、中身を静かに溶かす */}
+      <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: inset.bottom + 102, pointerEvents: 'none' }} aria-hidden>
+        <Svg width="100%" height="100%" preserveAspectRatio="none"><Defs><LinearGradient id="dock" x1="0" y1="0" x2="0" y2="1"><Stop offset="0" stopColor={t.bg} stopOpacity={0} /><Stop offset="0.26" stopColor={t.bg} stopOpacity={0.88} /><Stop offset="0.45" stopColor={t.bg} stopOpacity={0.98} /><Stop offset="1" stopColor={t.bg} stopOpacity={1} /></LinearGradient></Defs><Rect width="100%" height="100%" fill="url(#dock)" /></Svg>
+      </View>
       {!editing && <Pill />}
       {/* 操作の層。＋はそのまま「記録」ボタンに育ち、タブは「閉じる」に縮む */}
       <View style={[s.dock, { width: D, bottom: inset.bottom - (os === 'ios' ? 4 : -6) }]}>

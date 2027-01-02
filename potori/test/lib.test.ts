@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { stats, trend, usualHour, usualShape, weeks, notice, nthOfDay, faces, loose } from '../src/lib/insights.ts';
-import { lampAt, nearest, skyAt } from '../src/light.ts';
+import { lampAt, nearest, nightAt, rayAt, skyAt, sunAt } from '../src/light.ts';
 import { keyAt } from '../src/gl/keys.ts';
 import { beadOf, tintKeys, tintOf } from '../src/gl/tint.ts';
 import { toCsv, reportText } from '../src/lib/report.ts';
@@ -70,4 +70,9 @@ test('ゆるい便の案内', () => {
 test('どの便の色にも、別々のガラスがある', () => {
   const all = tintKeys.map((k) => beadOf(k === 'plain' ? undefined : k).join());
   assert.equal(new Set(all).size, 8); assert.notDeepEqual(tintOf('brown'), tintOf());
+});
+test('光源は朝は左、夕方は右、昼は上。0時も途切れない', () => {
+  assert.ok(sunAt(7).x < -0.9 && sunAt(18).x > 0.9 && sunAt(12).y > 0.99 && sunAt(6).y < 0.01);
+  assert.ok(Math.abs(sunAt(23.999).x - sunAt(0).x) < 0.01); assert.equal(nightAt(12), 0); assert.equal(nightAt(23), 1); assert.equal(nightAt(-1), 1);
+  for (let h = 0; h < 24; h += 0.5) { const r = rayAt(h); assert.ok(r[1]! > 0.4 && Math.abs(Math.hypot(...r) - 1) < 1e-9); }
 });

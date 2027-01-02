@@ -11,7 +11,7 @@ import { DAY, HOUR, MIN, addDays, fmtDay, fmtRelativeDay, fmtTime, startOfDay } 
 import { hourOf } from '../light';
 import { byTime, nthOfDay, stats } from '../lib/insights';
 import { detailText } from '../lib/report';
-import { buzz, useStore } from '../store';
+import { buzz, land, useStore } from '../store';
 import { R, useTheme } from '../theme';
 import { shapeOf, type Entry } from '../types';
 
@@ -34,7 +34,9 @@ type Props = {
 export function Home({ draft, isNew, setDraft, focus, setFocus, pulse, onEdit, onDelete, onSettings, onReport }: Props) {
   const t = useTheme();
   const { entries, now, fresh, saveFailed, veil } = useStore();
-  const { width: ww } = useWindowDimensions();
+  const { width: ww, height: wh } = useWindowDimensions();
+  // 背の低い画面では、立体の下の余白を詰めて、グラフの日付まで見せる
+  const tuck = Math.max(0, Math.min(30, 852 - wh));
   const width = Math.min(ww, 640), stageH = Math.round(Math.min(width, 460) * 0.57);
   const [range, setRange] = useState<Range>(30);
   const scroll = useRef<ScrollViewInstance>(null);
@@ -92,8 +94,8 @@ export function Home({ draft, isNew, setDraft, focus, setFocus, pulse, onEdit, o
           </Fade>
         )}
       </View>
-      <View style={{ marginHorizontal: -16, alignItems: 'center' }}>
-        <Stage items={items} focus={draft?.id ?? cur?.id ?? 'first'} width={width} height={stageH} mode={editing ? 'shape' : cur ? 'browse' : 'still'} pulse={pulse} onLand={() => buzz('done')} hour={hour}
+      <View style={{ marginHorizontal: -16, alignItems: 'center', marginBottom: editing ? 0 : -tuck }}>
+        <Stage items={items} focus={draft?.id ?? cur?.id ?? 'first'} width={width} height={stageH} mode={editing ? 'shape' : cur ? 'browse' : 'still'} pulse={pulse} onLand={() => land(cur?.shape ?? 4)} hour={hour}
           onFocus={(id) => { if (id !== cur?.id) { buzz('tick'); setFocus(id); } }} onShape={(shape) => { buzz('tick'); setDraft({ shape }); }} />
       </View>
 

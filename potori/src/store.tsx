@@ -28,6 +28,14 @@ export const buzz = (k: 'tick' | 'done') => {
   (k === 'tick' ? Haptics.selectionAsync() : Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)).catch(() => {});
 };
 
+/** 床についた手応え。かたい形はコツンと鳴って小さくはね、やわらかい形はぽとりと沈む */
+export const land = (shape: number) => {
+  if (Platform.OS === 'web') return;
+  const S = Haptics.ImpactFeedbackStyle, hit = (s: Haptics.ImpactFeedbackStyle) => Haptics.impactAsync(s).catch(() => {});
+  hit(shape <= 2 ? S.Rigid : shape <= 4 ? S.Medium : S.Soft);
+  if (shape <= 3) setTimeout(() => hit(S.Light), 130);
+};
+
 export function StoreProvider({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false);
   const [entries, setEntries] = useState<Entry[]>([]);
