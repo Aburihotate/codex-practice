@@ -3,7 +3,7 @@ import { Animated, Image, Platform, Pressable, StyleSheet, Text as RNText, View,
 import { os } from '../env';
 import { THUMBS } from '../gl/thumbs';
 import { R, useTheme } from '../theme';
-import type { ShapeId } from '../types';
+import type { ColorId, ShapeId } from '../types';
 import { Glass } from './Glass';
 import { Icon } from './Icon';
 import type { IconProps } from './icons';
@@ -116,7 +116,7 @@ export function Fade({ children, style, rise = 6 }: { children: ReactNode; style
   return <Animated.View style={[style, { opacity: a, transform: [{ translateY: a.interpolate({ inputRange: [0, 1], outputRange: [rise, 0] }) }] }]}>{children}</Animated.View>;
 }
 
-export const Thumb = ({ id, width }: { id: ShapeId; width: number }) => <Image source={{ uri: THUMBS[id - 1] }} style={{ width, height: (width * 2) / 3 }} resizeMode="contain" accessible={false} alt="" />;
+export const Thumb = ({ id, color, width }: { id: ShapeId; color?: ColorId; width: number }) => <Image source={{ uri: THUMBS[color ?? 'plain'][id - 1] }} style={{ width, height: (width * 2) / 3 }} resizeMode="contain" accessible={false} alt="" />;
 
 const s = StyleSheet.create({
   gtitle: { paddingHorizontal: 16, paddingBottom: 8 }, gfoot: { paddingHorizontal: 16, paddingTop: 8 },

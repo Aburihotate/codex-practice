@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { stats, trend, usualHour, usualShape, weeks, notice, nthOfDay, faces, loose } from '../src/lib/insights.ts';
 import { lampAt, nearest, skyAt } from '../src/light.ts';
 import { keyAt } from '../src/gl/keys.ts';
+import { beadOf, tintKeys, tintOf } from '../src/gl/tint.ts';
 import { toCsv, reportText } from '../src/lib/report.ts';
 import { DAY, HOUR } from '../src/lib/date.ts';
 import type { Entry, ShapeId } from '../src/types.ts';
@@ -36,7 +37,7 @@ test('週の幅', () => {
   const w = weeks([e(0, 2), e(1, 5), e(8, 4)], 26, now);
   assert.equal(w.length, 26); assert.deepEqual([w[25]!.count, w[25]!.min, w[25]!.max, w[24]!.count], [2, 2, 5, 1]);
 });
-test('立体の補間は範囲の外でも有限', () => { for (let s = 0; s <= 8; s += 0.1) { const k = keyAt(s); assert.equal(k.balls.length, 28); assert.ok([...k.balls, k.k, k.flat].every(Number.isFinite) && k.k > 0 && k.flat > 0); } });
+test('立体の補間は範囲の外でも有限', () => { for (let s = 0; s <= 8; s += 0.1) { const k = keyAt(s); assert.equal(k.balls.length, 28); assert.ok([...k.balls, k.k, k.flat, k.bend].every(Number.isFinite) && k.k > 0 && k.flat > 0); } });
 test('案内と書き出し', () => {
   assert.ok(notice({ flags: ['blood'] })); assert.equal(notice({ color: 'brown', flags: [] }), null);
   assert.ok(toCsv([{ ...e(0), note: '=A1' }]).includes(`"'=A1"`)); assert.match(reportText(stats([e(1)], 28, now)), /回数: 1回/);
@@ -65,4 +66,8 @@ test('ゆるい便の案内', () => {
   assert.match(loose([...day(0, 3), e(1, 6, -1), e(2, 7, -1)], now)!.text, /2日を超えて/);
   assert.equal(loose([...day(0, 3), e(1, 6, -1)], now)!.care, false);
   assert.ok(loose([e(0, 6, -1), e(0, 6, -13), e(0, 6, -20)], now), '夜をまたいでも数える');
+});
+test('どの便の色にも、別々のガラスがある', () => {
+  const all = tintKeys.map((k) => beadOf(k === 'plain' ? undefined : k).join());
+  assert.equal(new Set(all).size, 8); assert.notDeepEqual(tintOf('brown'), tintOf());
 });

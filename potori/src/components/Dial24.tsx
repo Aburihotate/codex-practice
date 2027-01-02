@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import Svg, { Circle, Defs, Line, Path, RadialGradient, Stop } from 'react-native-svg';
 import { DAY, fmtTime, startOfDay } from '../lib/date';
+import { beadOf, tintKeys } from '../gl/tint';
 import { hourOf, skyAt } from '../light';
 import { useTheme } from '../theme';
 import type { Entry } from '../types';
@@ -24,7 +25,7 @@ export function Dial24({ entries, now, title, note }: { entries: Entry[]; now: n
         <View style={{ width: size, height: size, pointerEvents: 'none' }}>
           <Svg width={size} height={size}>
             <Defs>
-              <RadialGradient id="bead" cx="50%" cy="72%" r="70%"><Stop offset="0" stopColor={t.dark ? '#6FF5EA' : '#4FE6DD'} /><Stop offset="0.55" stopColor={t.dark ? '#1FB0A8' : '#12AFA8'} /><Stop offset="1" stopColor={t.dark ? '#0B6B67' : '#08807B'} /></RadialGradient>
+              {tintKeys.map((k) => { const [lo, mid, hi] = beadOf(k === 'plain' ? undefined : k, t.dark); return <RadialGradient key={k} id={`bead-${k}`} cx="50%" cy="72%" r="70%"><Stop offset="0" stopColor={lo} /><Stop offset="0.55" stopColor={mid} /><Stop offset="1" stopColor={hi} /></RadialGradient>; })}
             </Defs>
             {/* 外の輪は、その時刻の空の色 */}
             {Array.from({ length: 96 }, (_, i) => {
@@ -35,7 +36,7 @@ export function Dial24({ entries, now, title, note }: { entries: Entry[]; now: n
             {entries.map((e) => {
               const age = Math.min(27, Math.round((today - startOfDay(e.at)) / DAY)), r = 6.4 - (age / 27) * 2.2;
               const [x, y] = at(c, out - 13 - (age / 27) * (out - 13 - inn), hourOf(e.at));
-              return [<Circle key={e.id} cx={x} cy={y} r={r} fill="url(#bead)" stroke={t.card} strokeWidth={1} opacity={1 - (age / 27) * 0.45} />, <Circle key={`${e.id}h`} cx={x - r * 0.3} cy={y - r * 0.38} r={r * 0.24} fill="#FFFFFF" opacity={0.85 - (age / 27) * 0.4} />];
+              return [<Circle key={e.id} cx={x} cy={y} r={r} fill={`url(#bead-${e.color ?? 'plain'})`} stroke={t.card} strokeWidth={1} opacity={1 - (age / 27) * 0.45} />, <Circle key={`${e.id}h`} cx={x - r * 0.3} cy={y - r * 0.38} r={r * 0.24} fill="#FFFFFF" opacity={0.85 - (age / 27) * 0.4} />];
             })}
           </Svg>
           {[0, 6, 12, 18].map((h) => { const [x, y] = at(c, c - 9, h); return <T key={h} k="cap" style={{ position: 'absolute', left: x - 16, top: y - 8, width: 32, textAlign: 'center' }}>{h}</T>; })}

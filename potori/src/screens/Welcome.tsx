@@ -21,7 +21,7 @@ export function Welcome({ open, onDone }: { open: boolean; onDone: () => void })
     const id = setInterval(() => setN((v) => v + 1), 1700);
     return () => clearInterval(id);
   }, [open, t.reduceMotion]);
-  const items = useMemo(() => [{ id: 'hello', shape: [4, 3, 1, 5, 7, 6][n % 6]! }], [n]);
+  const items = useMemo(() => [{ id: 'hello', shape: [4, 3, 1, 5, 7, 6][n % 6]!, color: ([undefined, 'brown', undefined, 'ochre', undefined, 'green'] as const)[n % 6] }], [n]);
   const w = Math.min(width, 380);
   return (
     <Modal visible={open} animationType="slide" onRequestClose={onDone}>

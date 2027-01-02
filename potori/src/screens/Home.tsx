@@ -54,11 +54,11 @@ export function Home({ draft, isNew, setDraft, focus, setFocus, pulse, onEdit, o
   if (draft && started.current !== draft.id) { started.current = draft.id; placed.current = draft.at; }
   if (!draft && !ghost) started.current = null;
   const items = useMemo<Item[]>(() => {
-    const l: Item[] = list.map((e) => ({ id: e.id, shape: e.id === draft?.id ? draft.shape : e.shape }));
-    if (extra && !l.some((i) => i.id === extra.id)) l.splice(list.filter((e) => e.at <= placed.current).length, 0, { id: extra.id, shape: extra.shape });
+    const l: Item[] = list.map((e) => ({ id: e.id, shape: e.id === draft?.id ? draft.shape : e.shape, color: e.id === draft?.id ? draft.color : e.color }));
+    if (extra && !l.some((i) => i.id === extra.id)) l.splice(list.filter((e) => e.at <= placed.current).length, 0, { id: extra.id, shape: extra.shape, color: extra.color });
     if (!l.length) l.push({ id: 'first', shape: 4 });
     return l;
-  }, [list, draft?.id, draft?.shape, extra?.id, extra?.shape]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [list, draft?.id, draft?.shape, draft?.color, extra?.id, extra?.shape, extra?.color]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const editing = !!draft;
   useEffect(() => { scroll.current?.scrollTo({ y: 0, animated: !t.reduceMotion }); }, [editing]); // eslint-disable-line react-hooks/exhaustive-deps

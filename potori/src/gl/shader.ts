@@ -7,18 +7,19 @@ export const VERT = `attribute vec2 p; varying vec2 v; void main(){ v=p; gl_Posi
 export const FRAG = `precision highp float;
 varying vec2 v;
 uniform vec2 res; uniform vec4 b[7];
-uniform float k, flat_, crack, lump, rot, tilt, dark, soft, wob, time, fade, pulse, lift; uniform vec3 lamp;
+uniform float k, flat_, crack, lump, bend, rot, tilt, dark, soft, wob, time, fade, pulse, lift; uniform vec3 lamp, sig, gc;
 const float FL=-.6, Z=.262;
 mat2 un;
 float map(vec3 p){
   vec3 q=vec3(p.x,FL+(p.y-FL)/flat_,p.z);
+  q.z-=bend*sin(q.x*2.7); // まっすぐな棒を、空間ごとS字に曲げる
   float d[7]; float m=9.,s=0.;
-  for(int i=0;i<7;i++){ vec3 c=b[i].xyz; float f=float(i); c.y+=wob*.05*sin(time*9.+f*1.9); c.x+=wob*.03*cos(time*8.+f); d[i]=length(q-c)-b[i].w; m=min(m,d[i]); }
+  for(int i=0;i<7;i++){ vec3 c=b[i].xyz; float f=float(i); c.y+=wob*.05*sin(time*9.+f*1.9); c.x+=wob*.03*cos(time*8.+f);  d[i]=length(q-c)-b[i].w; m=min(m,d[i]); }
   for(int i=0;i<7;i++) s+=exp(-(d[i]-m)/k);
   float r=m-k*log(s);
   if(crack>.01){ float x=q.x*4.7+.55*sin(q.z*5.+1.)+.35*sin(q.y*7.); float g=abs(sin(x)); r+=crack*.05*exp(-g*g*38.)*smoothstep(1.2,.85,abs(q.x)); }
   if(lump>.01) r+=lump*.026*sin(q.x*7.+1.)*sin(q.y*8.)*sin(q.z*8.+2.);
-  return r*mix(1.,flat_,.85);
+  return r*mix(1.,flat_,.85)/(1.+bend);
 }
 vec3 nor(vec3 p){ vec2 e=vec2(.006,-.006); return normalize(e.xyy*map(p+e.xyy)+e.yyx*map(p+e.yyx)+e.yxy*map(p+e.yxy)+e.xxx*map(p+e.xxx)); }
 // 角の丸い、ふちへ向かって消える面光源
@@ -36,7 +37,7 @@ vec3 env(vec3 d){
 }
 // ガラス越しに見える世界。下は自分の影で暗く、上と奥は明るい。だから上が濃く、下が明るい
 vec3 thru(vec3 d,float th){
-  float y=d.y; vec3 c=mix(mix(vec3(.90,.97,.97),vec3(.60,.76,.78),smoothstep(.08,.5,th)),vec3(1.18,1.18,1.16),smoothstep(-.62,.30,y))*mix(1.,.46,dark);
+  float y=d.y; vec3 c=mix(mix(vec3(.95),vec3(.76)*mix(vec3(1.),gc/max(gc.r,max(gc.g,gc.b)),.2),smoothstep(.08,.5,th)),vec3(1.18,1.18,1.16),smoothstep(-.62,.30,y))*mix(1.,.46,dark);
   float side=smoothstep(.5,.98,abs(d.x)); c*=1.-.5*side;
   c+=vec3(1.1)*panel(d,normalize(vec3(.1,.5,-.86)),vec2(.75,.34))*mix(.45,.8,dark);
   return c*mix(vec3(1.),lamp,.4);
@@ -61,11 +62,11 @@ void main(){
     float edge=smoothstep(1.66,.9,length(fw*vec2(.95,.9))), oc=1.,th=0.;
     if(edge>0.) for(int i=1;i<9;i++){ float h=.016*float(i)*float(i)+.02; float d=map(f+L*h); oc=min(oc,.5+.5*d/(h*.42+.03)); th+=max(-d,0.)*(.032*float(i)); }
     float sh=1.-smoothstep(0.,1.,clamp(oc,0.,1.)), lens=1.-exp(-th*30.);
-    vec3 cs=mix(mix(vec3(.16,.34,.38),vec3(.0,.02,.03),dark),mix(vec3(.08,.80,.78),vec3(.05,.62,.60),dark),lens*mix(.82,.55,dark))*mix(vec3(1.),lamp,.7);
+    vec3 cs=mix(mix(mix(vec3(.3),gc,.2),vec3(.01),dark),gc*mix(.94,.72,dark),lens*mix(.82,.55,dark))*mix(vec3(1.),lamp,.7);
     float a=sh*edge*mix(.34,.6,dark)*(1.+lens*.35);
     o=vec4(cs*a,a);
     // 記録した瞬間、床を光の輪が広がる
-    if(pulse>0.){ float q=length(fw*vec2(.86,1.)),e=(q-pulse*1.9)/.13; float g=exp(-e*e)*(1.-pulse)*.7*smoothstep(1.75,1.2,q); o=o*(1.-g)+vec4(mix(vec3(.1,.78,.75),vec3(.4,1.,.95),dark)*g,g); }
+    if(pulse>0.){ float q=length(fw*vec2(.86,1.)),e=(q-pulse*1.9)/.13; float g=exp(-e*e)*(1.-pulse)*.7*smoothstep(1.75,1.2,q); o=o*(1.-g)+vec4(mix(gc*.9,gc*.7+.3,dark)*g,g); }
   }
   float px=Z*2./res.x, cov=hit?1.:1.-smoothstep(0.,px*1.4,mn);
   if(cov>0.){
@@ -80,16 +81,17 @@ void main(){
     // 波長ごとに、わずかに曲がり方が違う
     vec3 nw=n; nw.xz=un*nw.xz;
     vec3 back=vec3(thru(normalize(ex+nw*.05),th).r,thru(ex,th).g,thru(normalize(ex-nw*.07),th).b);
-    vec3 sig=mix(vec3(2.5,.27,.33),vec3(2.5,.26,.2),soft)*mix(1.05,.95,soft);
     vec3 tr=exp(-sig*(th+.16))*back;
     // 中で集まった光が、光源と反対側の下に明るくたまる
     float ga=max(dot(n,normalize(vec3(-L.x*1.2,-.5,-L.z*.2)-rd*.55)),0.);
-    vec3 glow=mix(vec3(.12,.86,.80),vec3(.28,.92,.92),soft)*(pow(ga,3.)*.5+.03+dark*.1)*(1.-exp(-th*2.6));
+    vec3 glow=mix(gc,gc*.92+.1,soft)*(pow(ga,3.)*.5+.03+dark*.1)*(1.-exp(-th*2.6));
     float fr=.04+.96*pow(1.-nv,5.);
     float ao=mix(.62,1.,smoothstep(.0,.42*flat_,p.y-FL+lift*.8));
     vec3 c=(tr*.9+glow*mix(vec3(1.),lamp,.45))*ao+env(r)*fr*mix(1.,.8,dark);
     c+=lamp*panel(r,normalize(vec3(-.42,.86,.42)),vec2(.5,.22))*.42;
     c+=vec3(.9,1.,1.)*panel(r,normalize(vec3(.95,.34,.15)),vec2(.1,.5))*.16;
+    // 暗い背景では、濃い色が沈まないよう、後ろから輪郭を照らす
+    c+=dark*mix(vec3(.62,.68,.72),gc,.45)*lamp*pow(1.-nv,2.2)*(.42+.3*smoothstep(-.3,.8,n.y));
     c=c/(1.+max(c-.82,0.)*.62);
     o=mix(o,vec4(clamp(c,0.,1.),1.),cov);
   }

@@ -3,12 +3,13 @@ import { useEffect, useRef, useState } from 'react';
 import { AppState, PanResponder, PixelRatio, Platform, View, type ViewStyle } from 'react-native';
 import { Thumb } from '../components/UI';
 import { useTheme } from '../theme';
-import type { ShapeId } from '../types';
+import type { ColorId, ShapeId } from '../types';
 import { lampAt } from '../light';
 import { keyAt } from './keys';
+import { tintOf } from './tint';
 import { COPY, FRAG, VERT } from './shader';
 
-export type Item = { id: string; shape: number };
+export type Item = { id: string; shape: number; color?: ColorId };
 type Props = {
   items: Item[]; focus: string | null; width: number; height: number;
   /** browse: なでると時間をさかのぼる / shape: なでると形が変わる / still: 回るだけ */
@@ -40,7 +41,7 @@ export function Stage({ items, focus, width, height, mode, onFocus, onShape, pul
   const [lost, setLost] = useState(false);
   const at = Math.max(0, items.findIndex((i) => i.id === focus));
   const live = useRef({ items, at, width, height, mode, onFocus, onShape, onLand, hour, dark: 0, still: false });
-  const m = useRef({ pos: at, pv: 0, s: items[at]?.shape ?? 4, v: 0, wob: 0, wv: 0, twist: 0, tv: 0, ring: 1, lift: mode === 'shape' ? LIFT : 0, lv: 0, sq: 0, sv: 0, drop: false, lamp: lampAt(hour), solo: mode === 'browse' ? 0 : 1, grab: null as null | { pos: number; shape: number }, until: 0, alive: true, raf: 0, kick: () => {} }).current;
+  const m = useRef({ pos: at, pv: 0, s: items[at]?.shape ?? 4, v: 0, wob: 0, wv: 0, twist: 0, tv: 0, ring: 1, lift: mode === 'shape' ? LIFT : 0, lv: 0, sq: 0, sv: 0, drop: false, lamp: lampAt(hour), sig: [...tintOf(items[at]?.color).sig] as number[], glow: [...tintOf(items[at]?.color).glow] as number[], solo: mode === 'browse' ? 0 : 1, grab: null as null | { pos: number; shape: number }, until: 0, alive: true, raf: 0, kick: () => {} }).current;
 
   // 並びが変わっても、いま見ているものの位置は動かさない
   const old = live.current;
@@ -50,13 +51,13 @@ export function Stage({ items, focus, width, height, mode, onFocus, onShape, pul
   }
   const was = old.items[old.at]?.id;
   Object.assign(live.current, { items, at, width, height, mode, onFocus, onShape, onLand, hour, dark: t.dark ? 1 : 0, still: t.reduceMotion });
-  if (was !== focus) m.s = items[at]?.shape ?? 4;
+  if (was !== focus) { const c = tintOf(items[at]?.color); m.s = items[at]?.shape ?? 4; m.sig = [...c.sig]; m.glow = [...c.glow]; }
 
   // 画面の大きさが変わると描いた絵は消える。落ち着くまで描き続ける
   const redraw = () => { m.until = performance.now() + 700; m.kick(); };
   useEffect(redraw, [width, height]); // eslint-disable-line react-hooks/exhaustive-deps
-  const shape = items[at]?.shape;
-  useEffect(() => { m.kick(); }, [hour, items, at, shape, t.dark, mode, m]);
+  const shape = items[at]?.shape, color = items[at]?.color;
+  useEffect(() => { m.kick(); }, [hour, items, at, shape, color, t.dark, mode, m]);
   useEffect(() => { if (pulse) { if (live.current.still) live.current.onLand?.(); else m.drop = true; m.kick(); } }, [pulse, m]);
   useEffect(() => {
     m.alive = true;
@@ -107,7 +108,7 @@ export function Stage({ items, focus, width, height, mode, onFocus, onShape, pul
     g.bufferData(g.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), g.STATIC_DRAW);
     g.enableVertexAttribArray(0); g.vertexAttribPointer(0, 2, g.FLOAT, false, 0, 0);
     const u: Record<string, WebGLUniformLocation | null> = {};
-    for (const n of ['res', 'b', 'k', 'flat_', 'crack', 'lump', 'rot', 'tilt', 'dark', 'soft', 'wob', 'time', 'fade', 'pulse', 'lamp', 'lift']) u[n] = g.getUniformLocation(P, n);
+    for (const n of ['res', 'b', 'bend', 'k', 'flat_', 'crack', 'lump', 'rot', 'tilt', 'dark', 'soft', 'wob', 'time', 'fade', 'pulse', 'lamp', 'lift', 'sig', 'gc']) u[n] = g.getUniformLocation(P, n);
     g.enable(g.BLEND); g.blendFunc(g.ONE, g.ONE_MINUS_SRC_ALPHA); g.enable(g.SCISSOR_TEST);
     let last = 0, clock = 0, slow = 0, k = 1, avg = 16, was = 0, prev = 1, settled = false;
     const f = (n: string, v: number) => g.uniform1f(u[n]!, v);
@@ -140,7 +141,8 @@ export function Stage({ items, focus, width, height, mode, onFocus, onShape, pul
         if (x1 <= x0 || y1 <= y0 || fade < 0.01) continue;
         const mine = i === l.at, s = mine ? m.s : l.items[i]!.shape, q = keyAt(s);
         g.viewport(x, y, W, H); g.scissor(x0, y0, x1 - x0, y1 - y0);
-        g.uniform2f(u.res!, W, H); g.uniform4fv(u.b!, new Float32Array(q.balls));
+        g.uniform2f(u.res!, W, H); const c = mine ? m : tintOf(l.items[i]!.color); g.uniform3f(u.sig!, c.sig[0]!, c.sig[1]!, c.sig[2]!); g.uniform3f(u.gc!, c.glow[0]!, c.glow[1]!, c.glow[2]!);
+        g.uniform4fv(u.b!, new Float32Array(q.balls)); f('bend', q.bend);
         f('k', q.k); f('flat_', q.flat * (mine ? 1 + m.sq : 1)); f('lift', mine ? m.lift : 0); f('crack', q.crack); f('lump', q.lump); f('tilt', 0.34); f('dark', l.dark); f('time', clock);
         // 動いたぶんだけ、転がるように向きが変わる
         f('rot', ROT + rel * 1.15 + (mine ? m.twist : 0)); f('soft', clamp((s - 3.5) / 3, 0, 1)); f('wob', mine ? m.wob : 0); f('fade', fade); f('pulse', mine && m.ring < 1 ? m.ring : 0);
@@ -195,8 +197,12 @@ export function Stage({ items, focus, width, height, mode, onFocus, onShape, pul
       }
       const lamp = lampAt(l.hour), step = l.still ? 1 : Math.min(1, dt * 5);
       m.lamp = m.lamp.map((v, i) => v + (lamp[i]! - v) * step);
+      // 色を選ぶと、ガラスが染まるように移る
+      const hue = tintOf(l.items[l.at]?.color), dye = l.still ? 1 : Math.min(1, dt * 7);
+      m.sig = m.sig.map((v, i) => v + (hue.sig[i]! - v) * dye); m.glow = m.glow.map((v, i) => v + (hue.glow[i]! - v) * dye);
+      const dyed = m.sig.every((v, i) => Math.abs(v - hue.sig[i]!) < 0.02) && m.glow.every((v, i) => Math.abs(v - hue.glow[i]!) < 0.004);
       const rest = l.mode === 'shape' ? LIFT : 0;
-      const calm = Math.abs(m.lift - rest) + Math.abs(m.lv) * 0.1 + Math.abs(m.sq) + Math.abs(m.sv) * 0.1 < 0.006 && !m.drop && now > m.until && m.lamp.every((v, i) => Math.abs(v - lamp[i]!) < 0.004) && m.ring >= 1 && m.solo === alone && Math.abs(to - m.s) + Math.abs(m.v) * 0.1 + Math.abs(m.wob) + Math.abs(m.wv) * 0.1 + Math.abs(l.at - m.pos) + Math.abs(m.pv) * 0.1 + Math.abs(m.twist) + Math.abs(m.tv) * 0.1 < 0.01;
+      const calm = dyed && Math.abs(m.lift - rest) + Math.abs(m.lv) * 0.1 + Math.abs(m.sq) + Math.abs(m.sv) * 0.1 < 0.006 && !m.drop && now > m.until && m.lamp.every((v, i) => Math.abs(v - lamp[i]!) < 0.004) && m.ring >= 1 && m.solo === alone && Math.abs(to - m.s) + Math.abs(m.v) * 0.1 + Math.abs(m.wob) + Math.abs(m.wv) * 0.1 + Math.abs(l.at - m.pos) + Math.abs(m.pv) * 0.1 + Math.abs(m.twist) + Math.abs(m.tv) * 0.1 < 0.01;
       // 動いているあいだは速さを、止まった絵は細かさを優先する。止まったら描くのもやめる
       draw(calm ? 1 : k);
       if (!calm && !(held && l.still)) m.raf = requestAnimationFrame(loop); else last = 0;
@@ -208,7 +214,7 @@ export function Stage({ items, focus, width, height, mode, onFocus, onShape, pul
 
   return (
     <View {...pan.panHandlers} style={[{ width, height, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }, Platform.OS === 'web' && ({ touchAction: 'pan-y', cursor: 'grab', userSelect: 'none' } as unknown as ViewStyle)]} aria-hidden>
-      {gl && !lost ? <GLView onLayout={redraw} onContextCreate={start} style={{ width: width * K, height: height * K, transform: [{ scale: 1 / K }], pointerEvents: 'none' }} /> : items[at] && <Thumb id={clamp(Math.round(items[at].shape), 1, 7) as ShapeId} width={Math.min(width, 340)} />}
+      {gl && !lost ? <GLView onLayout={redraw} onContextCreate={start} style={{ width: width * K, height: height * K, transform: [{ scale: 1 / K }], pointerEvents: 'none' }} /> : items[at] && <Thumb id={clamp(Math.round(items[at].shape), 1, 7) as ShapeId} color={items[at].color} width={Math.min(width, 340)} />}
     </View>
   );
 }
