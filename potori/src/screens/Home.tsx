@@ -33,7 +33,7 @@ type Props = {
  */
 export function Home({ draft, isNew, setDraft, focus, setFocus, pulse, onEdit, onDelete, onSettings, onReport }: Props) {
   const t = useTheme();
-  const { entries, now, fresh, saveFailed } = useStore();
+  const { entries, now, fresh, saveFailed, veil } = useStore();
   const { width: ww } = useWindowDimensions();
   const width = Math.min(ww, 640), stageH = Math.round(Math.min(width, 460) * 0.57);
   const [range, setRange] = useState<Range>(30);
@@ -54,11 +54,11 @@ export function Home({ draft, isNew, setDraft, focus, setFocus, pulse, onEdit, o
   if (draft && started.current !== draft.id) { started.current = draft.id; placed.current = draft.at; }
   if (!draft && !ghost) started.current = null;
   const items = useMemo<Item[]>(() => {
-    const l: Item[] = list.map((e) => ({ id: e.id, shape: e.id === draft?.id ? draft.shape : e.shape, color: e.id === draft?.id ? draft.color : e.color }));
-    if (extra && !l.some((i) => i.id === extra.id)) l.splice(list.filter((e) => e.at <= placed.current).length, 0, { id: extra.id, shape: extra.shape, color: extra.color });
+    const l: Item[] = list.map((e) => ({ id: e.id, shape: e.id === draft?.id ? draft.shape : e.shape, color: e.id === draft?.id ? draft.color : veil(e).color }));
+    if (extra && !l.some((i) => i.id === extra.id)) l.splice(list.filter((e) => e.at <= placed.current).length, 0, { id: extra.id, shape: extra.shape, color: draft ? extra.color : veil(extra).color });
     if (!l.length) l.push({ id: 'first', shape: 4 });
     return l;
-  }, [list, draft?.id, draft?.shape, draft?.color, extra?.id, extra?.shape, extra?.color]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [list, draft?.id, draft?.shape, draft?.color, extra?.id, extra?.shape, extra?.color, !draft, veil]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const editing = !!draft;
   useEffect(() => { scroll.current?.scrollTo({ y: 0, animated: !t.reduceMotion }); }, [editing]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -71,7 +71,7 @@ export function Home({ draft, isNew, setDraft, focus, setFocus, pulse, onEdit, o
   const info = shapeOf(draft?.shape ?? cur?.shape ?? 4), isLast = cur?.id === last?.id;
   // 1日に2回以上あった日だけ、何回目かを添える
   const nth = cur ? nthOfDay(list, cur) : null, ago0 = ago === 0 ? '今日' : ago === 1 ? '昨日' : 'この日', times = nth ? `${ago0} ${nth.n}回目` : '';
-  const detail = cur ? [isLast ? (times ? fmtTime(cur.at) : `${fmtRelativeDay(cur.at, now)} ${fmtTime(cur.at)}`) : '', detailText(cur), cur.note].filter(Boolean).join('、') : '';
+  const detail = cur ? [isLast ? (times ? fmtTime(cur.at) : `${fmtRelativeDay(cur.at, now)} ${fmtTime(cur.at)}`) : '', detailText(veil(cur)), cur.note].filter(Boolean).join('、') : '';
 
   // 空もガラスも、見ている記録の時刻の光になる
   const hour = draft || cur ? hourOf((draft ?? cur!).at) : hourOf(now);

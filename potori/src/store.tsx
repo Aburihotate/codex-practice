@@ -8,10 +8,13 @@ import type { Entry } from './types';
 
 // キーは仮の名前のころのまま。変えると、保存済みの記録が読めなくなる
 const KEY = isPreview ? `rhythm.preview.${os}.v1` : 'rhythm.v1';
-type Saved = { entries: Entry[]; welcomed: boolean };
+type Saved = { entries: Entry[]; welcomed: boolean; hideColor?: boolean };
 export type Notice = { id: number; text: string; undo?: () => void };
 type Store = {
   ready: boolean; entries: Entry[]; now: number; welcomed: boolean; setWelcomed: (v: boolean) => void;
+  hideColor: boolean; setHideColor: (v: boolean) => void;
+  /** 見るための画面に出す姿。色を隠す設定なら色を外す。保存や編集、受診の案内には、元の記録を使う */
+  veil: (e: Entry) => Entry;
   /** 新規と変更の両方 */
   save: (e: Entry) => void; remove: (id: string) => void; clear: () => void;
   fresh: string | null; notice: Notice | null; say: (text: string, undo?: () => void) => void; hush: () => void;
@@ -29,6 +32,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false);
   const [entries, setEntries] = useState<Entry[]>([]);
   const [welcomed, setWelcomed] = useState(isPreview);
+  const [hideColor, setHideColor] = useState(false);
   const [now, setNow] = useState(Date.now);
   const [fresh, setFresh] = useState<string | null>(null);
   const [notice, setNotice] = useState<Notice | null>(null);
@@ -39,7 +43,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     (async () => {
       try {
         const raw = await AsyncStorage.getItem(KEY);
-        if (raw) { const s = JSON.parse(raw) as Saved; setEntries(s.entries); setWelcomed(s.welcomed); }
+        if (raw) { const s = JSON.parse(raw) as Saved; setEntries(s.entries); setWelcomed(s.welcomed); setHideColor(!!s.hideColor); }
         else if (isPreview) setEntries(sampleEntries(Date.now()));
         canSave.current = true;
       } catch {
@@ -51,8 +55,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, []);
   useEffect(() => {
     if (!ready || !canSave.current) return;
-    AsyncStorage.setItem(KEY, JSON.stringify({ entries, welcomed } satisfies Saved)).then(() => setFailed(false), () => setFailed(!isPreview));
-  }, [ready, entries, welcomed]);
+    AsyncStorage.setItem(KEY, JSON.stringify({ entries, welcomed, hideColor } satisfies Saved)).then(() => setFailed(false), () => setFailed(!isPreview));
+  }, [ready, entries, welcomed, hideColor]);
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), 30_000);
     const s = AppState.addEventListener('change', (v) => v === 'active' && setNow(Date.now()));
@@ -61,8 +65,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const say = useCallback((text: string, undo?: () => void) => setNotice({ id: Math.random(), text, undo }), []);
   const hush = useCallback(() => setNotice(null), []);
+  const veil = useCallback((e: Entry): Entry => (hideColor ? { ...e, color: undefined } : e), [hideColor]);
   const value = useMemo<Store>(() => ({
-    ready, entries, now, welcomed, setWelcomed, fresh, notice, say, hush, saveFailed,
+    ready, entries, now, welcomed, setWelcomed, hideColor, setHideColor, veil, fresh, notice, say, hush, saveFailed,
     save: (e) => {
       const old = entries.find((x) => x.id === e.id);
       setEntries((p) => [...p.filter((x) => x.id !== e.id), e]);
@@ -75,6 +80,6 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       if (old) say('削除しました', () => setEntries((p) => [...p, old]));
     },
     clear: () => { const all = entries; canSave.current = true; setEntries([]); say('すべて削除しました', () => setEntries((p) => [...all, ...p])); },
-  }), [ready, entries, now, welcomed, fresh, notice, saveFailed, say, hush]);
+  }), [ready, entries, now, welcomed, veil, hideColor, fresh, notice, saveFailed, say, hush]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

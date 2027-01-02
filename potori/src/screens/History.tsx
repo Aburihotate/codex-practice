@@ -15,7 +15,7 @@ export type HistoryView = { month: number; sel: number | null };
 
 export function History({ view, setView, onEdit, onAdd }: { view: HistoryView | null; setView: (v: HistoryView | null) => void; onEdit: (e: Entry) => void; onAdd: (at?: number) => void }) {
   const t = useTheme();
-  const { entries, now } = useStore();
+  const { entries, now, veil } = useStore();
   const n = new Date(now), cur = n.getFullYear() * 12 + n.getMonth();
   const { month, sel } = view ?? { month: cur, sel: null };
   const setSel = (v: number | null) => setView({ month, sel: v });
@@ -44,9 +44,9 @@ export function History({ view, setView, onEdit, onAdd }: { view: HistoryView | 
                 <Tap key={i} disabled={future} onPress={() => setSel(on ? null : d)} aria-pressed={on} accessibilityState={{ selected: on, disabled: future }} accessibilityLabel={`${fmtDay(d)}、${l.length > 1 ? `${l.length}回、` : ''}${l.length ? l.map((x) => shapeOf(x.shape).name).join('、') : '記録なし'}`} style={{ flex: 1, height: 58, alignItems: 'center', paddingTop: 5, borderRadius: 14, backgroundColor: on ? t.band : 'transparent' }}>
                   <T k="foot" b={today || on} c={future ? t.dim : today || on ? t.tint : l.length ? t.label : t.label3}>{new Date(d).getDate()}</T>
                   {/* なかった日は、空いたままにする */}
-                  {l.length === 1 && <View style={{ marginTop: -1 }}><Thumb id={l[0]!.shape} color={l[0]!.color} width={44} /></View>}
+                  {l.length === 1 && <View style={{ marginTop: -1 }}><Thumb id={l[0]!.shape} color={veil(l[0]!).color} width={44} /></View>}
                   {/* 2回以上の日は2つ重ねる。3回からは数も添える */}
-                  {l.length > 1 && <View style={{ width: 44, height: 33, marginTop: -2 }}>{faces(l).map((x, j) => <View key={x.id} style={{ position: 'absolute', left: j * 8, top: j * 10 }}><Thumb id={x.shape} color={x.color} width={36} /></View>)}</View>}
+                  {l.length > 1 && <View style={{ width: 44, height: 33, marginTop: -2 }}>{faces(l).map((x, j) => <View key={x.id} style={{ position: 'absolute', left: j * 8, top: j * 10 }}><Thumb id={x.shape} color={veil(x).color} width={36} /></View>)}</View>}
                   {l.length > 2 && <T k="cap" b c={t.tint} style={{ position: 'absolute', right: 5, top: 4, fontSize: 10, lineHeight: 13 }}>{l.length}</T>}
                 </Tap>
               );
@@ -59,10 +59,10 @@ export function History({ view, setView, onEdit, onAdd }: { view: HistoryView | 
       {shown.length > 0 && (
         <Group title={sel === null ? (month === cur ? '最近の記録' : undefined) : fmtRelativeDay(sel, now)} inset={84}>
           {shown.map((e) => {
-            const d = [detailText(e), e.note].filter(Boolean).join('、');
+            const d = [detailText(veil(e)), e.note].filter(Boolean).join('、');
             return (
               <Tap key={e.id} onPress={() => onEdit(e)} accessibilityLabel={`${fmtRelativeDay(e.at, now)} ${fmtTime(e.at)}、${shapeOf(e.shape).name}${d ? `、${d}` : ''}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingLeft: 12, paddingRight: 16, paddingVertical: 9, minHeight: 62 }}>
-                <Thumb id={e.shape} color={e.color} width={60} />
+                <Thumb id={e.shape} color={veil(e).color} width={60} />
                 <View style={{ flex: 1 }}><T k="head">{shapeOf(e.shape).name}</T>{!!d && <T k="sub" c={t.label2} numberOfLines={1}>{d}</T>}</View>
                 <View style={{ alignItems: 'flex-end' }}><T k="sub" c={t.label2}>{sel === null ? fmtRelativeDay(e.at, now).replace(/ .曜日/, '') : ''}</T><T k="sub" c={t.label2} style={{ fontVariant: ['tabular-nums'] }}>{fmtTime(e.at)}</T></View>
               </Tap>

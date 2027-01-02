@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { View } from 'react-native';
 import { DAY, fmtRelativeDay } from '../lib/date';
 import { loose, notice, stats, trend, usualHour } from '../lib/insights';
+import { useStore } from '../store';
 import { R, useTheme } from '../theme';
 import type { Entry } from '../types';
 import { Dial24 } from './Dial24';
@@ -16,7 +17,7 @@ export function Care({ entries, now }: { entries: Entry[]; now: number }) {
 }
 /** 直近4週間の記録から言えることだけを、文にする */
 export function Highlights({ entries, now }: { entries: Entry[]; now: number }) {
-  const t = useTheme();
+  const t = useTheme(), { veil } = useStore();
   const m = stats(entries, 28, now), prev = stats(entries, 28, now, 28), hour = usualHour(m.entries), tr = trend(m, prev);
   const care = m.entries.filter((e) => now - e.at < 7 * DAY && notice(e)).pop();
   const alert = care && <Card icon="alert" title="確認" color={t.red} text={`${fmtRelativeDay(care.at, now)}の記録について`}><T k="sub" c={t.label2}>{notice(care)}</T></Card>;
@@ -27,7 +28,7 @@ export function Highlights({ entries, now }: { entries: Entry[]; now: number }) 
       <T k="title" accessibilityRole="header" style={{ paddingHorizontal: 4, marginTop: 4 }}>ハイライト</T>
       <T k="sub" c={t.label2} style={{ paddingHorizontal: 4, marginTop: -10 }}>直近4週間の記録から</T>
       <Card icon="clock" title="時間" text={hour ? (hour.to - hour.from === 1 ? `いつも、${hour.from}時台です。` : `いつも、${hour.from}時から${hour.to}時ごろです。`) : '時間は、日によってさまざまです。'}>
-        <Dial24 entries={m.entries} now={now} title={`${hour?.count ?? m.count}回`} note={hour ? `${m.count}回のうち` : '4週間'} />
+        <Dial24 entries={m.entries.map(veil)} now={now} title={`${hour?.count ?? m.count}回`} note={hour ? `${m.count}回のうち` : '4週間'} />
         <T k="sub" c={t.label2}>外側ほど、新しい記録です。</T>
       </Card>
       {tr && (
