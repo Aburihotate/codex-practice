@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
-import { AccessibilityInfo, AppState, Platform, useColorScheme } from 'react-native';
+import { AccessibilityInfo, AppState, Platform, useColorScheme, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { inFrame, initialTheme, isPreview, os } from './env';
+import { inFrame, initialText, initialTheme, isPreview, os } from './env';
 
 // 色はシステムの役割名で持つ。独自の色は、差し色の1色だけ
 const light = {
@@ -12,26 +12,52 @@ const dark: typeof light = {
   dark: true, deep: '#5FE3D9', bg: '#000000', card: '#1C1C1E', elevated: '#1C1C1E', label: '#FFFFFF', label2: '#AEAEB2', label3: '#8E8E93', sep: '#54545899', fill: '#7676803D',
   tint: '#4CD9CF', onTint: '#00302D', mark: '#40CBC1', band: '#40CBC12B', dim: '#48484A', red: '#FF6961', glass: '#2C2C2EB8',
 };
-export type Theme = typeof light & { reduceMotion: boolean };
-const Ctx = createContext<Theme>({ ...light, reduceMotion: false });
+// 「コントラストを上げる」のときの濃さ
+const strong = { light: { deep: '#004340', label2: '#3A3A3F', label3: '#5C5C61', sep: '#3C3C4399', tint: '#005F5B', mark: '#006F69', band: '#00A39B33', dim: '#8E8E93', red: '#B0000F' }, dark: { deep: '#8FF2EA', label2: '#D6D6DB', label3: '#B8B8BE', sep: '#8E8E93', tint: '#7CF0E7', mark: '#6FE6DC', band: '#40CBC14D', dim: '#8E8E93', red: '#FF9A94' } };
+type Access = { reduceMotion: boolean; /** 透明度を下げる */ solid: boolean; /** 文字を太くする */ bold: boolean; /** 読み上げ中 */ spoken: boolean; /** 文字の拡大率 */ text: number };
+export type Theme = typeof light & Access;
+const Ctx = createContext<Theme>({ ...light, reduceMotion: false, solid: false, bold: false, spoken: false, text: 1 });
+// 端末のアクセシビリティ設定。名前、読む関数、変わったときの合図
+const WATCH = [
+  ['reduceMotion', 'isReduceMotionEnabled', 'reduceMotionChanged'], ['solid', 'isReduceTransparencyEnabled', 'reduceTransparencyChanged'], ['bold', 'isBoldTextEnabled', 'boldTextChanged'], ['spoken', 'isScreenReaderEnabled', 'screenReaderChanged'],
+  ['strong', ...(Platform.OS === 'android' ? ['isHighTextContrastEnabled', 'highTextContrastChanged'] as const : ['isDarkerSystemColorsEnabled', 'darkerSystemColorsChanged'] as const)],
+] as const;
 export const useTheme = () => useContext(Ctx);
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const system = useColorScheme();
   const [forced, setForced] = useState(initialTheme);
-  const [reduceMotion, setReduce] = useState(false);
+  const [forcedText, setText] = useState(initialText);
+  const { fontScale } = useWindowDimensions();
+  const [a, setA] = useState({ reduceMotion: false, solid: false, bold: false, spoken: false, strong: false });
   useEffect(() => {
-    AccessibilityInfo.isReduceMotionEnabled().then(setReduce, () => {});
-    const s = AccessibilityInfo.addEventListener('reduceMotionChanged', setReduce);
-    return () => s.remove();
+    if (Platform.OS === 'web') {
+      const off = ([['reduceMotion', '(prefers-reduced-motion: reduce)'], ['solid', '(prefers-reduced-transparency: reduce)'], ['strong', '(prefers-contrast: more)']] as const).map(([k, q]) => {
+        const m = window.matchMedia(q), on = () => setA((v) => ({ ...v, [k]: m.matches }));
+        on(); m.addEventListener('change', on);
+        return () => m.removeEventListener('change', on);
+      });
+      return () => off.forEach((f) => f());
+    }
+    const subs = WATCH.map(([k, read, event]) => {
+      const on = (v: boolean) => setA((p) => ({ ...p, [k]: v }));
+      AccessibilityInfo[read]().then(on, () => {});
+      return AccessibilityInfo.addEventListener(event, on);
+    });
+    return () => subs.forEach((s) => s.remove());
   }, []);
   useEffect(() => {
     if (!isPreview) return;
-    const on = (e: MessageEvent) => { if (e.source === window.parent && (e.data?.theme === 'light' || e.data?.theme === 'dark')) setForced(e.data.theme); };
+    const on = (e: MessageEvent) => {
+      if (e.source !== window.parent) return;
+      if (e.data?.theme === 'light' || e.data?.theme === 'dark') setForced(e.data.theme);
+      if (e.data?.text === 1 || e.data?.text === 3.1) setText(e.data.text);
+    };
     window.addEventListener('message', on);
     return () => window.removeEventListener('message', on);
   }, []);
-  return <Ctx.Provider value={{ ...((forced ?? system) === 'dark' ? dark : light), reduceMotion }}>{children}</Ctx.Provider>;
+  const { strong: more, ...access } = a, mode = (forced ?? system) === 'dark' ? 'dark' : 'light';
+  return <Ctx.Provider value={{ ...(mode === 'dark' ? dark : light), ...(more && strong[mode]), ...access, text: Platform.OS === 'web' ? forcedText : fontScale }}>{children}</Ctx.Provider>;
 }
 /** シートの上では、面を一段明るくする(ダークの標準の重なり方) */
 export function Elevated({ children }: { children: ReactNode }) {

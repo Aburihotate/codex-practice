@@ -1,5 +1,5 @@
 import { Children, useEffect, useRef, type ReactNode } from 'react';
-import { Animated, Image, Platform, Pressable, StyleSheet, Text as RNText, View, type PressableProps, type StyleProp, type TextProps, type TextStyle, type ViewStyle } from 'react-native';
+import { Animated, Image, Platform, Pressable, StyleSheet, Text as RNText, useWindowDimensions, View, type PressableProps, type StyleProp, type TextProps, type TextStyle, type ViewStyle } from 'react-native';
 import { os } from '../env';
 import { THUMBS } from '../gl/thumbs';
 import { R, useTheme } from '../theme';
@@ -19,18 +19,23 @@ const rounded: TextStyle | null = os !== 'ios' ? null : { fontFamily: web ? 'ui-
 
 export function T({ k = 'body', c, b, style, ...p }: TextProps & { k?: keyof typeof TYPE; c?: string; b?: boolean }) {
   const t = useTheme();
-  const [fontSize, lineHeight, w] = TYPE[k];
-  return <RNText maxFontSizeMultiplier={k === 'large' || k === 'title' ? 1.5 : k === 'cap' ? 1.3 : undefined} {...p} style={[family, { fontSize, lineHeight, fontWeight: b ? '600' : w, color: c ?? (k === 'foot' || k === 'cap' ? t.label2 : t.label) }, style]} />;
+  const [fontSize, lineHeight, w] = TYPE[k], max = p.maxFontSizeMultiplier ?? (k === 'large' ? 1.5 : k === 'title' ? 2.4 : k === 'cap' ? 1.3 : undefined);
+  const base = { fontSize, lineHeight, fontWeight: b ? '600' as const : t.bold && w === '400' ? '600' as const : w, color: c ?? (k === 'foot' || k === 'cap' ? t.label2 : t.label) };
+  return <RNText {...p} maxFontSizeMultiplier={max} style={[family, base, style, web && t.text > 1 && grow(StyleSheet.flatten([base, style]) as TextStyle, Math.min(t.text, max || 9))]} />;
 }
+/** Webには文字の拡大がないので、実機と同じ寸法になるよう自分で掛ける */
+const grow = (v: TextStyle, k: number): TextStyle => ({ fontSize: (v.fontSize ?? 17) * k, lineHeight: (v.lineHeight as number) * k });
+/** 文字を大きくしている人と、幅の狭い画面では、横並びをやめて縦に積む */
+export const useStack = () => { const { width } = useWindowDimensions(), { text } = useTheme(); return text > 1.3 || width < 350; };
 /** 数と単位。単位は小さく、色を引く */
-export function Num({ parts, size = 32 }: { parts: [string, string][]; size?: number }) {
-  const t = useTheme();
+export function Num({ parts, size = 32, style }: { parts: [string, string][]; size?: number; style?: StyleProp<TextStyle> }) {
+  const t = useTheme(), k = web ? Math.min(t.text, 1.35) : 1;
   return (
-    <RNText maxFontSizeMultiplier={1.35} style={[family, { lineHeight: size * 1.2 }]}>
+    <RNText maxFontSizeMultiplier={1.35} style={[family, { lineHeight: size * 1.2 * k, textAlign: 'center' }, style]}>
       {parts.map(([n, u], i) => (
         <RNText key={i}>
-          <RNText style={[rounded, { fontSize: size, fontWeight: '600', color: t.label }]}>{n}</RNText>
-          <RNText style={{ fontSize: Math.max(15, size * 0.5), fontWeight: '600', color: t.label2 }}>{` ${u}${i < parts.length - 1 ? ' ' : ''}`}</RNText>
+          <RNText style={[rounded, { fontSize: size * k, fontWeight: '600', color: t.label }]}>{n}</RNText>
+          <RNText style={{ fontSize: Math.max(15, size * 0.5) * k, fontWeight: '600', color: t.label2 }}>{` ${u}${i < parts.length - 1 ? ' ' : ''}`}</RNText>
         </RNText>
       ))}
     </RNText>
@@ -69,17 +74,17 @@ export function Group({ title, footer, children, inset = 16 }: { title?: string;
     </View>
   );
 }
-export function Row({ label, value, onPress, icon, chevron, color, disabled }: { label: string; value?: ReactNode; onPress?: () => void; icon?: IconProps['name']; chevron?: boolean; color?: string; disabled?: boolean }) {
-  const t = useTheme();
+export function Row({ label, value, onPress, icon, chevron, color, disabled, wide }: { label: string; value?: ReactNode; onPress?: () => void; icon?: IconProps['name']; chevron?: boolean; color?: string; disabled?: boolean; /** 値の幅が広く、大きい文字では次の行に置く */ wide?: boolean }) {
+  const t = useTheme(), stack = useStack() && !!value && (typeof value === 'string' || wide);
   const body = (
     <>
       {icon && <Icon name={icon} color={t.tint} size={21} />}
-      <T c={disabled ? t.label3 : color} style={{ flex: 1 }}>{label}</T>
+      <T c={disabled ? t.label3 : color} style={stack ? { width: '100%' } : { flex: 1 }}>{label}</T>
       {typeof value === 'string' ? <T c={t.label2}>{value}</T> : value}
       {chevron && <Icon name="right" color={t.label3} size={14} bold />}
     </>
   );
-  return onPress ? <Tap onPress={onPress} disabled={disabled} style={s.row}>{body}</Tap> : <View style={s.row}>{body}</View>;
+  return onPress ? <Tap onPress={onPress} disabled={disabled} style={s.row}>{body}</Tap> : <View style={[s.row, stack && { flexDirection: 'column', alignItems: 'flex-start', gap: 2 }]}>{body}</View>;
 }
 
 export function Segmented<V extends string | number>({ items, value, onChange, label }: { items: [V, string][]; value: V | undefined; onChange: (v: V) => void; label: string }) {
@@ -90,7 +95,7 @@ export function Segmented<V extends string | number>({ items, value, onChange, l
         const on = v === value;
         return (
           <Tap key={v} accessibilityRole="radio" accessibilityState={{ checked: on }} aria-checked={on} onPress={() => onChange(v)} style={[s.segi, on && { backgroundColor: t.dark ? '#636366' : '#FFFFFF', boxShadow: '0 2px 6px rgba(0,0,0,.12)' }]}>
-            <T k="sub" b={on}>{l}</T>
+            <T k="sub" b={on} maxFontSizeMultiplier={1.4}>{l}</T>
           </Tap>
         );
       })}
@@ -103,7 +108,7 @@ export function Primary({ label, onPress }: { label: string; onPress: () => void
   const t = useTheme();
   return (
     <Glass tint={t.tint} style={{ borderRadius: 27 }}>
-      <Tap onPress={onPress} dim={0.7} ripple="#FFFFFF33" style={s.primary}><T k="head" c={t.onTint}>{label}</T></Tap>
+      <Tap onPress={onPress} dim={0.7} ripple="#FFFFFF33" style={s.primary}><T k="head" c={t.onTint} maxFontSizeMultiplier={1.6}>{label}</T></Tap>
     </Glass>
   );
 }

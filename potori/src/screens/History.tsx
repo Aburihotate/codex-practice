@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { View } from 'react-native';
 import { Icon } from '../components/Icon';
 import { Page } from '../components/Page';
-import { T, Tap, Thumb, Group } from '../components/UI';
+import { T, Tap, Thumb, Group, useStack } from '../components/UI';
 import { HOUR, dayKey, fmtDay, fmtRelativeDay, fmtTime, monthGrid, weekLabels } from '../lib/date';
 import { byTime, faces } from '../lib/insights';
 import { detailText } from '../lib/report';
@@ -15,6 +15,7 @@ export type HistoryView = { month: number; sel: number | null };
 
 export function History({ view, setView, onEdit, onAdd }: { view: HistoryView | null; setView: (v: HistoryView | null) => void; onEdit: (e: Entry) => void; onAdd: (at?: number) => void }) {
   const t = useTheme();
+  const stack = useStack();
   const { entries, now, veil } = useStore();
   const n = new Date(now), cur = n.getFullYear() * 12 + n.getMonth();
   const { month, sel } = view ?? { month: cur, sel: null };
@@ -33,7 +34,7 @@ export function History({ view, setView, onEdit, onAdd }: { view: HistoryView | 
   return (
     <Page title="履歴">
       <View style={{ backgroundColor: t.card, borderRadius: R, paddingHorizontal: 12, paddingTop: 8, paddingBottom: 14 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', paddingLeft: 6 }}><T k="title3" accessibilityRole="header" style={{ flex: 1 }}>{y}年{mo + 1}月</T>{arrow(-1, '前の月')}{arrow(1, '次の月', month >= cur)}</View>
+        <View style={{ flexDirection: 'row', alignItems: 'center', paddingLeft: 6 }}><T k="title3" maxFontSizeMultiplier={1.35} accessibilityRole="header" style={{ flex: 1 }}>{y}年{mo + 1}月</T>{arrow(-1, '前の月')}{arrow(1, '次の月', month >= cur)}</View>
         <View style={{ flexDirection: 'row', marginVertical: 6 }} aria-hidden>{weekLabels.map((w) => <T key={w} k="cap" c={t.label3} style={{ flex: 1, textAlign: 'center' }}>{w}</T>)}</View>
         {Array.from({ length: cells.length / 7 }, (_, r) => (
           <View key={r} style={{ flexDirection: 'row' }}>
@@ -42,7 +43,7 @@ export function History({ view, setView, onEdit, onAdd }: { view: HistoryView | 
               const l = days.get(dayKey(d)) ?? [], on = sel !== null && dayKey(sel) === dayKey(d), today = dayKey(d) === dayKey(now), future = d > now;
               return (
                 <Tap key={i} disabled={future} onPress={() => setSel(on ? null : d)} aria-pressed={on} accessibilityState={{ selected: on, disabled: future }} accessibilityLabel={`${fmtDay(d)}、${l.length > 1 ? `${l.length}回、` : ''}${l.length ? l.map((x) => shapeOf(x.shape).name).join('、') : '記録なし'}`} style={{ flex: 1, height: 58, alignItems: 'center', paddingTop: 5, borderRadius: 14, backgroundColor: on ? t.band : 'transparent' }}>
-                  <T k="foot" b={today || on} c={future ? t.dim : today || on ? t.tint : l.length ? t.label : t.label3}>{new Date(d).getDate()}</T>
+                  <T k="foot" maxFontSizeMultiplier={1.4} b={today || on} c={future ? t.dim : today || on ? t.tint : l.length ? t.label : t.label3}>{new Date(d).getDate()}</T>
                   {/* なかった日は、空いたままにする */}
                   {l.length === 1 && <View style={{ marginTop: -1 }}><Thumb id={l[0]!.shape} color={veil(l[0]!).color} width={44} /></View>}
                   {/* 2回以上の日は2つ重ねる。3回からは数も添える */}
@@ -63,7 +64,7 @@ export function History({ view, setView, onEdit, onAdd }: { view: HistoryView | 
             return (
               <Tap key={e.id} onPress={() => onEdit(e)} accessibilityLabel={`${fmtRelativeDay(e.at, now)} ${fmtTime(e.at)}、${shapeOf(e.shape).name}${d ? `、${d}` : ''}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingLeft: 12, paddingRight: 16, paddingVertical: 9, minHeight: 62 }}>
                 <Thumb id={e.shape} color={veil(e).color} width={60} />
-                <View style={{ flex: 1 }}><T k="head">{shapeOf(e.shape).name}</T>{!!d && <T k="sub" c={t.label2} numberOfLines={1}>{d}</T>}</View>
+                <View style={{ flex: 1 }}><T k="head">{shapeOf(e.shape).name}</T>{!!d && <T k="sub" c={t.label2} numberOfLines={stack ? undefined : 1}>{d}</T>}</View>
                 <View style={{ alignItems: 'flex-end' }}><T k="sub" c={t.label2}>{sel === null ? fmtRelativeDay(e.at, now).replace(/ .曜日/, '') : ''}</T><T k="sub" c={t.label2} style={{ fontVariant: ['tabular-nums'] }}>{fmtTime(e.at)}</T></View>
               </Tap>
             );

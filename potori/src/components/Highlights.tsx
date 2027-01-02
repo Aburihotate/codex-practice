@@ -51,7 +51,7 @@ function Card({ icon, title, text, color, children }: { icon: IconProps['name'];
   const t = useTheme(), c = color ?? t.tint;
   return (
     <View style={{ backgroundColor: t.card, borderRadius: R, padding: 16, gap: 12 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><Icon name={icon} color={c} size={18} bold /><T k="sub" b c={c}>{title}</T></View>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><Icon name={icon} color={c} size={18} bold text /><T k="sub" b c={c}>{title}</T></View>
       <T k="head">{text}</T>
       {children}
     </View>

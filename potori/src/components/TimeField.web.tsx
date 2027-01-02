@@ -16,7 +16,7 @@ export function TimeField({ value, onChange }: { value: number; onChange: (t: nu
       if (!Number.isNaN(v)) onChange(Math.min(v, Date.now()));
     },
     style: {
-      font: 'inherit', fontSize: 16, minHeight: 44, padding: '0 12px', border: 0, borderRadius: 10, minWidth: 0,
+      font: 'inherit', fontSize: 16 * Math.min(t.text, 1.25), minHeight: 44, padding: '0 12px', border: 0, borderRadius: 10, minWidth: 0,
       background: t.fill, color: t.label, colorScheme: t.dark ? 'dark' : 'light', fontFamily: 'inherit',
     },
   });

@@ -1,3 +1,4 @@
+import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, BackHandler, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
@@ -6,7 +7,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { confirm, ConfirmHost } from './src/components/Confirm';
 import { Glass } from './src/components/Glass';
 import { Icon } from './src/components/Icon';
-import { Fade, T, Tap } from './src/components/UI';
+import { Fade, Primary, T, Tap } from './src/components/UI';
 import { os } from './src/env';
 import { usualShape } from './src/lib/insights';
 import { History, type HistoryView } from './src/screens/History';
@@ -19,6 +20,9 @@ import { buzz, StoreProvider, useStore } from './src/store';
 import { ThemeProvider, useCovered, useInsets, useTheme } from './src/theme';
 import type { Entry } from './src/types';
 
+// 記録を読み終えるまで起動画面を残し、空の画面を見せない
+SplashScreen.preventAutoHideAsync().catch(() => {});
+
 export default function App() {
   return <SafeAreaProvider><ThemeProvider><StoreProvider><Shell /></StoreProvider></ThemeProvider></SafeAreaProvider>;
 }
@@ -29,7 +33,7 @@ function Shell() {
   const t = useTheme();
   const inset = useInsets();
   const { width } = useWindowDimensions();
-  const { ready, entries, welcomed, setWelcomed, save, remove } = useStore();
+  const { ready, loadFailed, retry, startOver, entries, welcomed, setWelcomed, save, remove } = useStore();
   const [tab, setTab] = useState<Tab>('home');
   const [draft, setDraft] = useState<Entry | null>(null);
   const [focus, setFocus] = useState<string | null>(null);
@@ -73,7 +77,19 @@ function Shell() {
     return () => s.remove();
   }, []);
 
+  useEffect(() => { if (ready) SplashScreen.hideAsync().catch(() => {}); }, [ready]);
+
   if (!ready || width < 200) return <View style={{ flex: 1, backgroundColor: t.bg }} />;
+  if (loadFailed)
+    return (
+      <View style={{ flex: 1, backgroundColor: t.bg, alignItems: 'center', justifyContent: 'center', padding: 32, gap: 24 }}>
+        <StatusBar style={t.dark ? 'light' : 'dark'} />
+        <View accessibilityRole="alert" style={{ gap: 8, maxWidth: 420 }}><T k="title" style={{ textAlign: 'center' }}>記録を読み込めませんでした</T><T c={t.label2} style={{ textAlign: 'center' }}>保存した記録には、手を加えていません。もう一度試すか、端末を再起動してから開いてください。</T></View>
+        <View style={{ width: '100%', maxWidth: 360, gap: 8 }}><Primary label="もう一度試す" onPress={retry} />
+          <Tap onPress={() => confirm({ title: '新しく始めますか?', message: '読み込めない記録は、表示されなくなります。', yes: '新しく始める', onYes: startOver })} style={{ minHeight: 48, alignItems: 'center', justifyContent: 'center', borderRadius: 24 }}><T c={t.tint}>新しく始める</T></Tap></View>
+        <ConfirmHost />
+      </View>
+    );
   const TW = 92, BIG = 62, D = Math.min(width - 40, 600), away = tab !== 'home';
   const w = (a: number, b: number) => ({ height: BIG, width: wide.interpolate({ inputRange: [0, 1], outputRange: [a, b] }) });
   return (
@@ -115,7 +131,7 @@ function Shell() {
         <Animated.View style={w(BIG, D - BIG - 12)}>
           <Glass tint={t.tint} style={{ flex: 1, borderRadius: BIG / 2 }}>
             <Tap onPress={() => (editing ? done() : begin())} accessibilityLabel={editing ? (isNew ? '記録' : '保存') : '記録を追加'} dim={0.7} ripple="#FFFFFF33" style={{ flex: 1, borderRadius: BIG / 2, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
-              {editing ? <Fade key="t"><T k="head" c={t.onTint} style={{ fontSize: 19 }}>{isNew ? '記録' : '保存'}</T></Fade> : <Fade key="p"><Icon name="plus" color={t.onTint} size={29} bold /></Fade>}
+              {editing ? <Fade key="t"><T k="head" c={t.onTint} maxFontSizeMultiplier={1.5} style={{ fontSize: 19 }}>{isNew ? '記録' : '保存'}</T></Fade> : <Fade key="p"><Icon name="plus" color={t.onTint} size={29} bold /></Fade>}
             </Tap>
           </Glass>
         </Animated.View>
@@ -141,15 +157,17 @@ function Pill() {
     a.setValue(t.reduceMotion ? 1 : 0);
     Animated.spring(a, { toValue: 1, speed: 14, bounciness: 7, useNativeDriver: false }).start();
     AccessibilityInfo.announceForAccessibility?.(notice.text);
+    // 読み上げ中は、取り消すまでの時間を切らない
+    if (t.spoken && notice.undo) return;
     const id = setTimeout(hush, 10000);
     return () => clearTimeout(id);
-  }, [notice, a, hush, t.reduceMotion]);
+  }, [notice, a, hush, t.reduceMotion, t.spoken]);
   if (!notice) return null;
   return (
     <Animated.View accessibilityLiveRegion="polite" style={{ position: 'absolute', left: 0, right: 0, bottom: inset.bottom + 74, alignItems: 'center', pointerEvents: 'box-none', opacity: a, transform: [{ translateY: a.interpolate({ inputRange: [0, 1], outputRange: [20, 0] }) }, { scale: a.interpolate({ inputRange: [0, 1], outputRange: [0.92, 1] }) }] }}>
-      <Glass style={{ borderRadius: 24, flexDirection: 'row', alignItems: 'center', paddingLeft: 16, paddingRight: notice.undo ? 4 : 18, minHeight: 48, gap: 6 }}>
-        <Icon name="check" color={t.tint} size={18} bold /><T k="sub" b>{notice.text}</T>
-        {notice.undo && <Tap onPress={() => { notice.undo!(); hush(); }} style={{ minHeight: 44, paddingHorizontal: 12, justifyContent: 'center', borderRadius: 22 }}><T k="sub" b c={t.tint}>取り消す</T></Tap>}
+      <Glass style={{ ...(Platform.OS === 'web' && { backgroundColor: (t.dark ? '#2C2C2E' : '#FFFFFF') + 'F5' }), maxWidth: '92%', borderRadius: 24, flexDirection: 'row', alignItems: 'center', paddingLeft: 16, paddingRight: notice.undo ? 4 : 18, minHeight: 48, gap: 6 }}>
+        <Icon name={notice.ok ? 'check' : 'alert'} color={notice.ok ? t.tint : t.red} size={18} bold /><T k="sub" b maxFontSizeMultiplier={1.6} style={{ flexShrink: 1 }}>{notice.text}</T>
+        {notice.undo && <Tap onPress={() => { notice.undo!(); hush(); }} style={{ minHeight: 44, paddingHorizontal: 12, justifyContent: 'center', borderRadius: 22 }}><T k="sub" b c={t.tint} maxFontSizeMultiplier={1.6}>取り消す</T></Tap>}
       </Glass>
     </Animated.View>
   );

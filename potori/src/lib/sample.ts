@@ -1,5 +1,5 @@
 import type { ColorId, Entry, FlagId, ShapeId } from '../types';
-import { addDays, startOfDay, HOUR, MIN } from './date';
+import { addDays, startOfDay, HOUR, MIN } from './date.ts';
 
 // [何日前, 時, 分, 形, 色, 量, 気になること, メモ]
 type Row = [number, number, number, ShapeId, ColorId?, (1 | 2 | 3)?, FlagId[]?, string?];

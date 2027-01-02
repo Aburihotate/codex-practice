@@ -35,6 +35,7 @@ dl div{padding:20px 0;border-top:1px solid var(--line)}dt{font-weight:600;font-s
     <h1>ぽとり</h1>
     <p>ぽとりと、ひとつ。<br>いつもの自分が、見えてくる。</p>
     <div class="seg mode" role="group" aria-label="外観" id="mode"><button id="m-light">ライト</button><button id="m-dark">ダーク</button></div>
+    <div class="seg mode" role="group" aria-label="文字の大きさ" id="text"><button aria-pressed="true">文字 標準</button><button aria-pressed="false">文字 最大</button></div>
     <small>過去の記録はサンプルです。入力した内容は、このブラウザーの中にだけ残ります。Appleの製品ではなく、設計の考え方を参考にした試作です。</small>
   </div>
   <div class="seg os" role="group" aria-label="端末" id="os"><button id="o-ios" aria-pressed="true">iOS</button><button id="o-android" aria-pressed="false">Android</button></div>
@@ -50,9 +51,9 @@ dl div{padding:20px 0;border-top:1px solid var(--line)}dt{font-weight:600;font-s
   const P8 = [
     ['目的', '前回からの時間と、生活のリズム。知りたいことが、開けばそこにあります。'],
     ['主体性', '必要なのは形だけ。なでても、スライダーでも合わせられ、あとから取り消せます。'],
-    ['責任', '記録は端末の中だけに保存し、便の色は画面から隠せます。注意したい記録や、ゆるい便が重なった日には、受診の目安を示します。'],
+    ['責任', '記録は端末に保存し、ファイルに書き出して、いつでも戻せます。便の色は画面から隠せます。注意したい記録や、ゆるい便が重なった日には、受診の目安を示します。'],
     ['親しみやすさ', '操作は、なでる、押す、スライダー。設定やまとめは、見慣れた部品で作りました。'],
-    ['柔軟性', 'ダークモード、読み上げ、キーボード、動きの軽減に対応します。'],
+    ['柔軟性', '文字の拡大、ダークモード、読み上げ、キーボード、動きの軽減、コントラストの設定に合わせて変わります。'],
     ['シンプルさ', '見る場所と記録する場所を、1つの舞台にまとめました。'],
     ['作り込み', 'ガラスは画像ではなく、屈折と厚みの色を計算してその場で描いています。'],
     ['喜び', '記録すると、浮いていたガラスがぽとりと落ち、光の輪が広がって、グラフに点が1つ生まれます。'],
@@ -83,6 +84,11 @@ dl div{padding:20px 0;border-top:1px solid var(--line)}dt{font-weight:600;font-s
   mb.forEach((b, i) => b.addEventListener('click', () => set(!!i)));
   new MutationObserver(() => set(now())).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
   mq.addEventListener('change', () => set(mq.matches));
+  const tb = [...document.querySelectorAll('#text button')];
+  tb.forEach((b, i) => b.addEventListener('click', () => {
+    tb.forEach((x, j) => x.setAttribute('aria-pressed', i === j));
+    frames.forEach((f) => f.contentWindow?.postMessage({ text: i ? 3.1 : 1 }, '*'));
+  }));
   const clock = () => { const d = new Date(); document.querySelectorAll('.clock').forEach((c) => c.textContent = `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`); };
   clock(); setInterval(clock, 10000);
   const figs = document.querySelectorAll('figure'), ob = document.querySelectorAll('#os button');

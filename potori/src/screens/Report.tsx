@@ -2,10 +2,10 @@ import { useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { Sheet } from '../components/Sheet';
 import { Group, Primary, Row, Segmented, T } from '../components/UI';
-import { fmtShort, fmtTime } from '../lib/date';
+import { dayKey, fmtShort, fmtTime } from '../lib/date';
 import { stats } from '../lib/insights';
-import { detailText, reportText } from '../lib/report';
-import { shareText } from '../lib/share';
+import { detailText, reportHtml, reportText } from '../lib/report';
+import { sharePdf } from '../lib/share';
 import { useStore } from '../store';
 import { useTheme } from '../theme';
 import { FLAGS, SHAPES, shapeOf } from '../types';
@@ -17,9 +17,9 @@ export function Report({ open, onClose }: { open: boolean; onClose: () => void }
   const s = useMemo(() => stats(entries, days, now), [entries, days, now]);
   const flags = FLAGS.filter((f) => s.flags[f.id]);
   const share = async () => {
-    const r = await shareText(reportText(s));
+    const r = await sharePdf(`排便の記録 ${dayKey(now)}.pdf`, reportHtml(s, now), reportText(s));
     if (r === 'shared') return;
-    onClose(); say(r === 'copied' ? '文章をコピーしました' : '共有できませんでした');
+    onClose(); say(r === 'copied' ? '文章をコピーしました' : '共有できませんでした', undefined, r === 'copied');
   };
   return (
     <Sheet open={open} onClose={onClose} title="医師と共有" footer={<Primary label="共有" onPress={share} />}>

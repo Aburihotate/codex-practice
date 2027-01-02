@@ -1,4 +1,5 @@
 import Svg, { Path } from 'react-native-svg';
+import { useTheme } from '../theme';
 import type { IconProps } from './icons';
 const P: Record<IconProps['name'], [string, boolean?]> = {
   summary: ['M5 14v4M9.7 9v9M14.3 12v6M19 5.5V18'],
@@ -15,6 +16,7 @@ const P: Record<IconProps['name'], [string, boolean?]> = {
   lock: ['M7.5 11V8a4.5 4.5 0 0 1 9 0v3M7 11h10a1.5 1.5 0 0 1 1.5 1.5v6A1.5 1.5 0 0 1 17 20H7a1.5 1.5 0 0 1-1.5-1.5v-6A1.5 1.5 0 0 1 7 11Z'],
 };
 /** Androidとプレビュー用の線画 */
-export const Icon = ({ name, color, size = 22, bold }: IconProps) => (
-  <Svg width={size} height={size} viewBox="0 0 24 24"><Path d={P[name][0]} stroke={color} strokeWidth={P[name][1] ? 3.4 : bold ? 2.5 : 2} strokeLinecap="round" strokeLinejoin="round" fill="none" /></Svg>
-);
+export const Icon = ({ name, color, size: base = 22, bold, text }: IconProps) => {
+  const k = Math.min(useTheme().text, 2), size = text ? base * k : base;
+  return <Svg width={size} height={size} viewBox="0 0 24 24"><Path d={P[name][0]} stroke={color} strokeWidth={P[name][1] ? 3.4 : bold ? 2.5 : 2} strokeLinecap="round" strokeLinejoin="round" fill="none" /></Svg>;
+};

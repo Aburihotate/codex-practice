@@ -11,4 +11,6 @@ export const inFrame = q?.get('frame') === '1';
 export const os: 'ios' | 'android' = q
   ? q.get('os') === 'android' ? 'android' : 'ios'
   : Platform.OS === 'android' ? 'android' : 'ios';
+/** 文字の拡大率。Webには設定がないので、確かめるために #text=3.1 のように渡す */
+export const initialText = Number(q?.get('text')) || 1;
 export const initialTheme = q?.get('theme') as 'light' | 'dark' | null | undefined;

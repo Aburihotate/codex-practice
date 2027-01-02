@@ -40,7 +40,7 @@ export function Dial24({ entries, now, title, note }: { entries: Entry[]; now: n
             })}
           </Svg>
           {[0, 6, 12, 18].map((h) => { const [x, y] = at(c, c - 9, h); return <T key={h} k="cap" style={{ position: 'absolute', left: x - 16, top: y - 8, width: 32, textAlign: 'center' }}>{h}</T>; })}
-          <View style={{ position: 'absolute', left: c - inn + 6, right: c - inn + 6, top: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' }}><T k="cap" style={{ textAlign: 'center' }}>{note}</T><T k="title" style={{ textAlign: 'center' }}>{title}</T></View>
+          <View style={{ position: 'absolute', left: c - inn + 6, right: c - inn + 6, top: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' }}><T k="cap" style={{ textAlign: 'center' }}>{note}</T><T k="title" maxFontSizeMultiplier={1.4} style={{ textAlign: 'center' }}>{title}</T></View>
         </View>
       )}
     </View>

@@ -4,7 +4,7 @@ import { stats, trend, usualHour, usualShape, weeks, notice, nthOfDay, faces, lo
 import { lampAt, nearest, nightAt, rayAt, skyAt, sunAt } from '../src/light.ts';
 import { keyAt } from '../src/gl/keys.ts';
 import { beadOf, tintKeys, tintOf } from '../src/gl/tint.ts';
-import { toCsv, reportText } from '../src/lib/report.ts';
+import { fromCsv, missing, reportHtml, toCsv, reportText } from '../src/lib/report.ts';
 import { DAY, HOUR } from '../src/lib/date.ts';
 import type { Entry, ShapeId } from '../src/types.ts';
 const now = new Date(2027, 0, 1, 12).getTime();
@@ -75,4 +75,28 @@ test('光源は朝は左、夕方は右、昼は上。0時も途切れない', (
   assert.ok(sunAt(7).x < -0.9 && sunAt(18).x > 0.9 && sunAt(12).y > 0.99 && sunAt(6).y < 0.01);
   assert.ok(Math.abs(sunAt(23.999).x - sunAt(0).x) < 0.01); assert.equal(nightAt(12), 0); assert.equal(nightAt(23), 1); assert.equal(nightAt(-1), 1);
   for (let h = 0; h < 24; h += 0.5) { const r = rayAt(h); assert.ok(r[1]! > 0.4 && Math.abs(Math.hypot(...r) - 1) < 1e-9); }
+});
+test('書き出したCSVは、そのまま元に戻せる', () => {
+  const at = Math.floor(now / 60000) * 60000, all: Entry[] = [
+    { id: 'a', at: at - 3 * DAY, shape: 1, color: 'brown', amount: 3, flags: ['strain', 'blood'], note: '朝食、"パン"と\n牛乳,ヨーグルト' },
+    { id: 'b', at: at - 2 * DAY, shape: 7, flags: [], note: '=1+1' }, { id: 'c', at, shape: 4, flags: [] }, { id: 'd', at, shape: 4, flags: ['medicine'] },
+  ];
+  for (const t of [toCsv(all), '\uFEFF' + toCsv(all), toCsv(all).replace(/\n(?=")/g, '\r\n')]) {
+    const r = fromCsv(t)!;
+    assert.equal(r.skipped, 0);
+    assert.deepEqual(r.entries, all.map(({ id, ...e }) => e));
+    assert.equal(missing(all, r.entries).length, 0); // 2回読んでも増えない
+    assert.equal(missing(all.slice(0, 3), r.entries).length, 1); // 同じ分の2件目も落とさない
+    const back = missing([], r.entries); assert.equal(new Set(back.map((e) => e.id)).size, 4);
+  }
+});
+test('違うファイルや壊れた行は読まない', () => {
+  assert.equal(fromCsv('name,age\na,1'), null); assert.equal(fromCsv(''), null);
+  const r = fromCsv('日付,時刻,形\n2026-02-30,7:00,4\n2026-02-01,25:00,4\n2026-02-01,7:00,9\n2026/2/1,7:05,4\n')!;
+  assert.equal(r.skipped, 3); assert.equal(r.entries.length, 1); assert.equal(new Date(r.entries[0]!.at).getMinutes(), 5);
+});
+test('紙のまとめに、メモのタグを混ぜない', () => {
+  const h = reportHtml(stats([{ ...e(1), note: '<script>x</script>' }, e(0)], 28, now), now);
+  assert.ok(!h.includes('<script>') && h.includes('&lt;script&gt;') && !/NaN|undefined/.test(h));
+  assert.ok(!/NaN|undefined/.test(reportHtml(stats([], 28, now), now)));
 });

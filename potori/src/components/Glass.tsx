@@ -7,6 +7,8 @@ const native = Platform.OS === 'ios' && isLiquidGlassAvailable();
 /** 操作の層だけに使うガラス。iOS 26以降は本物のLiquid Glass、ほかは近い見えに落とす */
 export function Glass({ style, tint, children, ...p }: ViewProps & { tint?: string }) {
   const t = useTheme();
+  // 「透明度を下げる」では、透けない面にする
+  if (t.solid) return <View {...p} style={[{ backgroundColor: tint ?? (t.dark ? '#2C2C2E' : '#FFFFFF'), boxShadow: '0 3px 12px rgba(0,0,0,.18)' }, style]}>{children}</View>;
   if (native) return <GlassView {...p} isInteractive tintColor={tint} colorScheme={t.dark ? 'dark' : 'light'} style={style}>{children}</GlassView>;
   const web = Platform.OS === 'web' && os === 'ios';
   const look: ViewStyle = web

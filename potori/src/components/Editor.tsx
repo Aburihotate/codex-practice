@@ -7,11 +7,11 @@ import { AMOUNTS, COLORS, FLAGS, colorOf, type Entry } from '../types';
 import { Dial } from './Dial';
 import { Icon } from './Icon';
 import { TimeField } from './TimeField';
-import { Group, Row, Segmented, T, Tap } from './UI';
+import { Group, Row, Segmented, T, Tap, useStack } from './UI';
 
 /** 形だけ合わせれば終わり。下の項目は、書きたい人だけのもの */
 export function Editor({ d, set, onDelete }: { d: Entry; set: (p: Partial<Entry>) => void; onDelete?: () => void }) {
-  const t = useTheme();
+  const t = useTheme(), stack = useStack();
   const { entries, now } = useStore();
   const warn = notice(d);
   // いま書いている1回も入れて数える
@@ -20,7 +20,7 @@ export function Editor({ d, set, onDelete }: { d: Entry; set: (p: Partial<Entry>
     <View style={{ gap: 24 }}>
       <View style={{ paddingHorizontal: 8 }}><Dial value={d.shape} onChange={(shape) => set({ shape })} /></View>
       <Group>
-        <Row label="日時" value={<TimeField value={d.at} onChange={(at) => set({ at })} />} />
+        <Row wide label="日時" value={<TimeField value={d.at} onChange={(at) => set({ at })} />} />
         <View style={{ paddingHorizontal: 16, paddingVertical: 14, gap: 10 }}>
           <View style={{ flexDirection: 'row' }}><T style={{ flex: 1 }}>色</T><T c={t.label2}>{colorOf(d.color)?.name ?? ''}</T></View>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginHorizontal: -4 }} accessibilityRole="radiogroup" accessibilityLabel="色">
@@ -40,13 +40,13 @@ export function Editor({ d, set, onDelete }: { d: Entry; set: (p: Partial<Entry>
         </View>
       </Group>
       {warn && (
-        <View accessibilityRole="alert" style={{ flexDirection: 'row', gap: 12, paddingHorizontal: 16 }}>
-          <Icon name="alert" color={t.red} /><View style={{ flex: 1, gap: 4 }}><T k="sub">{warn}</T><T k="foot">これは診断ではありません。</T></View>
+        <View accessibilityRole="alert" style={{ flexDirection: stack ? 'column' : 'row', gap: 12, paddingHorizontal: 16 }}>
+          <Icon name="alert" color={t.red} text /><View style={{ flex: stack ? undefined : 1, gap: 4 }}><T k="sub">{warn}</T><T k="foot">これは診断ではありません。</T></View>
         </View>
       )}
       {soft && (
-        <View accessibilityRole="alert" style={{ flexDirection: 'row', gap: 12, paddingHorizontal: 16 }}>
-          <Icon name="alert" color={soft.care ? t.red : t.tint} /><View style={{ flex: 1, gap: 4 }}><T k="sub" b>{soft.title}</T><T k="sub">{soft.text}</T><T k="foot">これは診断ではありません。</T></View>
+        <View accessibilityRole="alert" style={{ flexDirection: stack ? 'column' : 'row', gap: 12, paddingHorizontal: 16 }}>
+          <Icon name="alert" color={soft.care ? t.red : t.tint} text /><View style={{ flex: stack ? undefined : 1, gap: 4 }}><T k="sub" b>{soft.title}</T><T k="sub">{soft.text}</T><T k="foot">これは診断ではありません。</T></View>
         </View>
       )}
       <Group title="症状">
@@ -56,7 +56,7 @@ export function Editor({ d, set, onDelete }: { d: Entry; set: (p: Partial<Entry>
       </Group>
       <Group title="メモ">
         <TextInput nativeID="memo" accessibilityLabel="メモ" value={d.note ?? ''} onChangeText={(v) => set({ note: v || undefined })} placeholder="食事や体調など" placeholderTextColor={t.label3} multiline maxLength={200}
-          style={[{ minHeight: 88, padding: 16, fontSize: 17, lineHeight: 22, color: t.label, textAlignVertical: 'top' }, Platform.OS === 'web' && ({ outlineStyle: 'none', fontFamily: 'inherit' } as object)]} />
+          style={[{ minHeight: 88, padding: 16, fontSize: 17 * (Platform.OS === 'web' ? t.text : 1), lineHeight: 22 * (Platform.OS === 'web' ? t.text : 1), color: t.label, textAlignVertical: 'top' }, Platform.OS === 'web' && ({ outlineStyle: 'none', fontFamily: 'inherit' } as object)]} />
       </Group>
       {onDelete && <Group><Tap style={{ minHeight: 52, alignItems: 'center', justifyContent: 'center' }} onPress={onDelete}><T c={t.red}>記録を削除</T></Tap></Group>}
     </View>

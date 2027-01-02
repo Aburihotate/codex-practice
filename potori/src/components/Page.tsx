@@ -22,7 +22,7 @@ export function Page({ title, action, children, hero, scroll, hour }: { title: s
         {children}
       </Animated.ScrollView>
       <View style={{ position: 'absolute', top: 0, left: 0, right: 0, height: inset.top + 50, pointerEvents: 'box-none' }}>
-        <Animated.View style={[StyleSheet.absoluteFill, bar, { opacity: show, pointerEvents: 'none', alignItems: 'center', justifyContent: 'flex-end', paddingBottom: 14 }]} aria-hidden><T k="head">{title}</T></Animated.View>
+        <Animated.View style={[StyleSheet.absoluteFill, bar, { opacity: show, pointerEvents: 'none', alignItems: 'center', justifyContent: 'flex-end', paddingBottom: 14 }]} aria-hidden><T k="head" maxFontSizeMultiplier={1.4}>{title}</T></Animated.View>
         {action && <View style={{ position: 'absolute', right: 16, bottom: 3 }}>{action}</View>}
       </View>
     </View>

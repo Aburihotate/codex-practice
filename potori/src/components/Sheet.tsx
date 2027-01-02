@@ -37,7 +37,7 @@ export function Sheet({ open, onClose, title, children, footer }: SheetProps) {
         <Animated.View accessibilityViewIsModal style={{ width: '100%', maxWidth: 620, height: height - inset.top - 8, overflow: 'hidden', backgroundColor: t.elevated, borderTopLeftRadius: os === 'ios' ? 38 : 28, borderTopRightRadius: os === 'ios' ? 38 : 28, transform: [{ translateY: y.interpolate({ inputRange: [0, 1], outputRange: [0, height] }) }] }}>
           <View {...pan.panHandlers} style={[{ flexDirection: 'row', alignItems: 'center', padding: 16 }, Platform.OS === 'web' && ({ touchAction: 'none' } as object)]}>
             <GlassButton icon="close" label="閉じる" onPress={onClose} />
-            <T k="head" accessibilityRole="header" style={{ flex: 1, textAlign: 'center', marginRight: 44 }}>{title}</T>
+            <T k="head" maxFontSizeMultiplier={1.4} accessibilityRole="header" style={{ flex: 1, textAlign: 'center', marginRight: 44 }}>{title}</T>
           </View>
           <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: footer ? inset.bottom + 96 : inset.bottom + 24, gap: 24 }}><Elevated>{children}</Elevated></ScrollView>
           {footer && <View style={{ position: 'absolute', left: 20, right: 20, bottom: inset.bottom + 8 }}>{footer}</View>}

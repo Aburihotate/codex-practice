@@ -13,7 +13,7 @@ export function Sheet({ open, onClose, title, children, footer }: SheetProps) {
       <KeyboardAvoidingView behavior="padding" style={{ flex: 1, backgroundColor: t.elevated }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', padding: 16 }}>
           <GlassButton icon="close" label="閉じる" onPress={onClose} />
-          <T k="head" accessibilityRole="header" style={{ flex: 1, textAlign: 'center', marginRight: 44 }}>{title}</T>
+          <T k="head" maxFontSizeMultiplier={1.4} accessibilityRole="header" style={{ flex: 1, textAlign: 'center', marginRight: 44 }}>{title}</T>
         </View>
         <ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive" contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: footer ? 110 : inset.bottom + 24, gap: 24 }}><Elevated>{children}</Elevated></ScrollView>
         {footer && <View style={{ position: 'absolute', left: 20, right: 20, bottom: inset.bottom + 8 }}>{footer}</View>}

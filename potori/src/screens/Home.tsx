@@ -5,7 +5,7 @@ import { Editor } from '../components/Editor';
 import { Care, Highlights } from '../components/Highlights';
 import { Icon } from '../components/Icon';
 import { Page } from '../components/Page';
-import { Fade, GlassButton, Num, Segmented, T, Tap } from '../components/UI';
+import { Fade, GlassButton, Num, Segmented, T, Tap, useStack } from '../components/UI';
 import { Stage, type Item } from '../gl/Stage';
 import { DAY, HOUR, MIN, addDays, fmtDay, fmtRelativeDay, fmtTime, startOfDay } from '../lib/date';
 import { hourOf } from '../light';
@@ -33,6 +33,7 @@ type Props = {
  */
 export function Home({ draft, isNew, setDraft, focus, setFocus, pulse, onEdit, onDelete, onSettings, onReport }: Props) {
   const t = useTheme();
+  const stack = useStack();
   const { entries, now, fresh, saveFailed, veil } = useStore();
   const { width: ww, height: wh } = useWindowDimensions();
   // 背の低い画面では、立体の下の余白を詰めて、グラフの日付まで見せる
@@ -83,13 +84,13 @@ export function Home({ draft, isNew, setDraft, focus, setFocus, pulse, onEdit, o
       <View style={{ minHeight: 102, alignItems: 'center' }}>
         {editing ? (
           <Fade key={`e${info.id}`} style={{ alignItems: 'center', gap: 2 }}>
-            <T k="sub" b c={t.deep}>{isNew ? '記録' : '編集'}</T><T style={{ fontSize: 40, lineHeight: 50, fontWeight: '700', letterSpacing: 0.5 }}>{info.name}</T><T k="sub" c={t.label2}>{info.desc}</T>
+            <T k="sub" b c={t.deep} maxFontSizeMultiplier={1.8}>{isNew ? '記録' : '編集'}</T><T maxFontSizeMultiplier={1.3} style={{ fontSize: 40, lineHeight: 50, fontWeight: '700', letterSpacing: 0.5 }}>{info.name}</T><T k="sub" c={t.label2} maxFontSizeMultiplier={2.2} style={{ textAlign: 'center' }}>{info.desc}</T>
           </Fade>
         ) : !cur ? (
           <Fade key="none" style={{ alignItems: 'center', gap: 4, paddingTop: 44 }}><T k="title" accessibilityRole="header">最初の記録をつけましょう</T><T c={t.label2}>数日つけると、リズムが見えてきます。</T></Fade>
         ) : (
           <Fade key={isLast ? 'last' : cur.id} style={{ alignItems: 'center', gap: 0 }}>
-            <T k="sub" b c={t.deep}>{isLast ? '前回から' : fmtDay(cur.at)}</T>
+            <T k="sub" b c={t.deep} maxFontSizeMultiplier={1.8}>{isLast ? '前回から' : fmtDay(cur.at)}</T>
             <Num parts={isLast ? elapsed(now - cur.at) : [[fmtTime(cur.at), '']]} size={isLast && now - cur.at < MIN ? 44 : 56} />
           </Fade>
         )}
@@ -105,21 +106,21 @@ export function Home({ draft, isNew, setDraft, focus, setFocus, pulse, onEdit, o
             accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }, { name: 'activate' }]} onAccessibilityAction={(e) => (e.nativeEvent.actionName === 'activate' ? onEdit(cur) : step(e.nativeEvent.actionName === 'increment' ? 1 : -1))}
             {...(Platform.OS === 'web' ? ({ onKeyDown: (e: { key: string }) => { if (e.key === 'ArrowLeft') step(-1); if (e.key === 'ArrowRight') step(1); } } as object) : {})}
             style={{ alignSelf: 'center', alignItems: 'center', maxWidth: '100%', minHeight: 50, paddingHorizontal: 20, borderRadius: 25, marginTop: 2 }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><T k="title3">{info.name}</T>{!!times && <View style={{ backgroundColor: t.band, borderRadius: 11, paddingHorizontal: 9, paddingVertical: 2 }}><T k="foot" b c={t.deep}>{times}</T></View>}<Icon name="edit" color={t.tint} size={17} /></View>
-            <T k="sub" c={t.label2} numberOfLines={1}>{detail || ' '}</T>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'center', gap: 6 }}><T k="title3" maxFontSizeMultiplier={1.8}>{info.name}</T>{!!times && <View style={{ backgroundColor: t.band, borderRadius: 11, paddingHorizontal: 9, paddingVertical: 2 }}><T k="foot" b c={t.deep}>{times}</T></View>}<Icon name="edit" color={t.tint} size={17} text /></View>
+            <T k="sub" c={t.label2} numberOfLines={stack ? undefined : 1} maxFontSizeMultiplier={2.4} style={{ textAlign: 'center' }}>{detail || ' '}</T>
           </Tap>
           {saveFailed && <T k="sub" c={t.red} accessibilityRole="alert">保存できませんでした。空き容量を確認して、アプリを開き直してください。</T>}
           <Care entries={list} now={now} />
           <View style={{ backgroundColor: t.card, borderRadius: R, padding: 16, gap: 12 }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-              <View style={{ flex: 1 }}><Num parts={range === 7 ? [[`${s.count}`, '回']] : [[s.perWeek.toFixed(1), '回/週']]} size={28} /><T k="foot">{spanText(range, end)}</T></View>
-              <View style={{ width: 176 }}><Segmented label="期間" value={range} onChange={setRange} items={[[7, '週'], [30, '月'], [182, '6か月']]} /></View>
+            <View style={stack ? { gap: 12 } : { flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+              <View style={stack ? { alignItems: 'flex-start' } : { flex: 1, alignItems: 'flex-start' }}><Num parts={range === 7 ? [[`${s.count}`, '回']] : [[s.perWeek.toFixed(1), '回/週']]} size={28} /><T k="foot">{spanText(range, end)}</T></View>
+              <View style={stack ? undefined : { width: 176 }}><Segmented label="期間" value={range} onChange={setRange} items={[[7, '週'], [30, '月'], [182, '6か月']]} /></View>
             </View>
             <Chart entries={list} range={range} end={end} fresh={fresh} focus={cur.id} onFocus={setFocus} />
           </View>
           <Highlights entries={list} now={now} />
           <Tap onPress={onReport} dim={0.7} style={{ backgroundColor: t.card, borderRadius: R, padding: 16, flexDirection: 'row', alignItems: 'center', gap: 14, overflow: 'hidden' }}>
-            <Icon name="share" color={t.tint} size={26} />
+            <Icon name="share" color={t.tint} size={26} text />
             <View style={{ flex: 1 }}><T k="head">医師と共有</T><T k="sub" c={t.label2}>診察用のまとめを作ります。</T></View>
             <Icon name="right" color={t.label3} size={14} bold />
           </Tap>
