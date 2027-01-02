@@ -36,24 +36,28 @@ export function Chart({ entries, range, end, fresh, focus, onFocus }: { entries:
       const d = Math.round((startOfDay(e.at) - day0) / 864e5);
       // 同じ日の同じ形は、重ねずに並べる
       const twins = list.filter((x) => x.shape === e.shape && startOfDay(x.at) === startOfDay(e.at)), n = twins.length, off = twins.indexOf(e) - (n - 1) / 2;
-      const ww = range === 7 ? (mw - (n - 1) * 2) / n : mw;
-      return { ids: [e.id], x: slot * (d + 0.5) + off * (range === 7 ? ww + 2 : mw * 0.7), w: ww, top: yOf(e.shape) - mh / 2, h: mh, mid: e.shape >= 3 && e.shape <= 5, label: `${fmtDay(e.at)} ${fmtTime(e.at)}、${shapeOf(e.shape).name}` };
+      const ww = range === 7 ? Math.max(2, (mw - (n - 1) * 2) / n) : mw;
+      // 回数が多い日は間を詰めて、その日の列と枠の中におさめる
+      const step = range === 7 ? ww + 2 : Math.min(mw * 0.7, (slot * 1.2) / Math.max(1, n - 1)), x = Math.min(plot - ww / 2, Math.max(ww / 2, slot * (d + 0.5) + off * step));
+      return { ids: [e.id], x, w: ww, top: yOf(e.shape) - mh / 2, h: mh, mid: e.shape >= 3 && e.shape <= 5, label: `${fmtDay(e.at)} ${fmtTime(e.at)}、${shapeOf(e.shape).name}` };
     });
   }, [entries, range, plot, day0, end]);
   const on = marks.find((m) => focus !== null && m.ids.includes(focus));
 
   const live = useRef({ marks, on, onFocus });
   live.current = { marks, on, onFocus };
-  const start = useRef(0);
-  const at = (x: number) => {
-    const near = live.current.marks.reduce<Mark | null>((a, m) => (!a || Math.abs(m.x - x) < Math.abs(a.x - x) ? m : a), null);
+  const start = useRef([0, 0]);
+  // 横の近さで選ぶ。同じ日に並んだときだけ、縦の近さで決まる
+  const at = (x: number, y: number) => {
+    const far = (m: Mark) => Math.abs(m.x - x) + Math.abs(m.top + m.h / 2 - y) * 0.06;
+    const near = live.current.marks.reduce<Mark | null>((a, m) => (!a || far(m) < far(a) ? m : a), null);
     if (near && near !== live.current.on) { live.current.on = near; buzz('tick'); live.current.onFocus(near.ids[near.ids.length - 1]!); }
   };
   const pan = useRef(PanResponder.create({
     onStartShouldSetPanResponder: () => true,
     onMoveShouldSetPanResponder: (_, g) => Math.abs(g.dx) > Math.abs(g.dy),
-    onPanResponderGrant: (e) => { start.current = e.nativeEvent.locationX; at(start.current); },
-    onPanResponderMove: (_, g) => at(start.current + g.dx),
+    onPanResponderGrant: (e) => { start.current = [e.nativeEvent.locationX, e.nativeEvent.locationY]; at(start.current[0]!, start.current[1]!); },
+    onPanResponderMove: (_, g) => at(start.current[0]! + g.dx, start.current[1]! + g.dy),
   })).current;
 
   const ticks = range === 7 ? Array.from({ length: 7 }, (_, i) => ({ x: (plot / 7) * (i + 0.5), s: weekLabels[new Date(addDays(day0, i)).getDay()]! }))

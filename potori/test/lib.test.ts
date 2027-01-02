@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { stats, trend, usualHour, usualShape, weeks, notice } from '../src/lib/insights.ts';
+import { stats, trend, usualHour, usualShape, weeks, notice, nthOfDay, faces, loose } from '../src/lib/insights.ts';
 import { lampAt, nearest, skyAt } from '../src/light.ts';
 import { keyAt } from '../src/gl/keys.ts';
 import { toCsv, reportText } from '../src/lib/report.ts';
@@ -46,4 +46,23 @@ test('光は0時をまたいで連続し、近いほうへ回る', () => {
   assert.equal(skyAt(24, false), skyAt(0, false)); assert.deepEqual(lampAt(23.9999).map((v) => +v.toFixed(2)), lampAt(0).map((v) => +v.toFixed(2)));
   for (let h = -24; h <= 48; h += 0.25) assert.match(skyAt(h, h % 2 === 0), /^#[0-9a-f]{6}$/);
   assert.equal(nearest(23, 1), 25); assert.equal(nearest(1, 23), -1); assert.equal(nearest(7, 7), 7);
+});
+
+test('1日に何回目か', () => {
+  const l = [e(0, 4, -5), e(0, 6, -1), e(1)];
+  assert.deepEqual(nthOfDay(l, l[1]!), { n: 2, of: 2 }); assert.deepEqual(nthOfDay(l, l[0]!), { n: 1, of: 2 }); assert.equal(nthOfDay(l, l[2]!), null);
+});
+test('カレンダーは形の幅を隠さない', () => {
+  assert.deepEqual(faces([e(0, 6, -1), e(0, 2, -5)]).map((x) => x.shape), [2, 6]);
+  assert.deepEqual(faces([e(0, 4, -9), e(0, 7, -6), e(0, 2, -4), e(0, 4, -1)]).map((x) => x.shape), [7, 2]);
+  assert.equal(faces([e(0)]).length, 1);
+});
+test('ゆるい便の案内', () => {
+  const day = (d: number, n: number, s: ShapeId = 6) => Array.from({ length: n }, (_, i) => e(d, s, -i));
+  assert.equal(loose(day(0, 2), now), null); assert.equal(loose(day(0, 8, 5), now), null); assert.equal(loose(day(2, 6), now), null);
+  assert.equal(loose(day(0, 3), now)!.care, false); assert.equal(loose(day(0, 5), now)!.care, false);
+  assert.match(loose(day(0, 6, 7), now)!.text, /回数が多い/);
+  assert.match(loose([...day(0, 3), e(1, 6, -1), e(2, 7, -1)], now)!.text, /2日を超えて/);
+  assert.equal(loose([...day(0, 3), e(1, 6, -1)], now)!.care, false);
+  assert.ok(loose([e(0, 6, -1), e(0, 6, -13), e(0, 6, -20)], now), '夜をまたいでも数える');
 });

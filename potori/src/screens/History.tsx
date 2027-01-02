@@ -4,7 +4,7 @@ import { Icon } from '../components/Icon';
 import { Page } from '../components/Page';
 import { T, Tap, Thumb, Group } from '../components/UI';
 import { HOUR, dayKey, fmtDay, fmtRelativeDay, fmtTime, monthGrid, weekLabels } from '../lib/date';
-import { byTime } from '../lib/insights';
+import { byTime, faces } from '../lib/insights';
 import { detailText } from '../lib/report';
 import { useStore } from '../store';
 import { R, useTheme } from '../theme';
@@ -41,11 +41,13 @@ export function History({ view, setView, onEdit, onAdd }: { view: HistoryView | 
               if (d === null) return <View key={i} style={{ flex: 1 }} />;
               const l = days.get(dayKey(d)) ?? [], on = sel !== null && dayKey(sel) === dayKey(d), today = dayKey(d) === dayKey(now), future = d > now;
               return (
-                <Tap key={i} disabled={future} onPress={() => setSel(on ? null : d)} aria-pressed={on} accessibilityState={{ selected: on, disabled: future }} accessibilityLabel={`${fmtDay(d)}、${l.length ? l.map((x) => shapeOf(x.shape).name).join('、') : '記録なし'}`} style={{ flex: 1, height: 58, alignItems: 'center', paddingTop: 5, borderRadius: 14, backgroundColor: on ? t.band : 'transparent' }}>
+                <Tap key={i} disabled={future} onPress={() => setSel(on ? null : d)} aria-pressed={on} accessibilityState={{ selected: on, disabled: future }} accessibilityLabel={`${fmtDay(d)}、${l.length > 1 ? `${l.length}回、` : ''}${l.length ? l.map((x) => shapeOf(x.shape).name).join('、') : '記録なし'}`} style={{ flex: 1, height: 58, alignItems: 'center', paddingTop: 5, borderRadius: 14, backgroundColor: on ? t.band : 'transparent' }}>
                   <T k="foot" b={today || on} c={future ? t.dim : today || on ? t.tint : l.length ? t.label : t.label3}>{new Date(d).getDate()}</T>
                   {/* なかった日は、空いたままにする */}
-                  {l.length > 0 && <View style={{ marginTop: -1 }}><Thumb id={l[l.length - 1]!.shape} width={44} /></View>}
-                  {l.length > 1 && <T k="cap" b c={t.tint} style={{ position: 'absolute', right: 5, top: 4, fontSize: 10, lineHeight: 13 }}>{l.length}</T>}
+                  {l.length === 1 && <View style={{ marginTop: -1 }}><Thumb id={l[0]!.shape} width={44} /></View>}
+                  {/* 2回以上の日は2つ重ねる。3回からは数も添える */}
+                  {l.length > 1 && <View style={{ width: 44, height: 33, marginTop: -2 }}>{faces(l).map((x, j) => <View key={x.id} style={{ position: 'absolute', left: j * 8, top: j * 10 }}><Thumb id={x.shape} width={36} /></View>)}</View>}
+                  {l.length > 2 && <T k="cap" b c={t.tint} style={{ position: 'absolute', right: 5, top: 4, fontSize: 10, lineHeight: 13 }}>{l.length}</T>}
                 </Tap>
               );
             })}

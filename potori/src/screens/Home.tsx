@@ -2,14 +2,14 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Platform, useWindowDimensions, View, type ScrollViewInstance } from 'react-native';
 import { Chart, spanText, type Range } from '../components/Chart';
 import { Editor } from '../components/Editor';
-import { Highlights } from '../components/Highlights';
+import { Care, Highlights } from '../components/Highlights';
 import { Icon } from '../components/Icon';
 import { Page } from '../components/Page';
 import { Fade, GlassButton, Num, Segmented, T, Tap } from '../components/UI';
 import { Stage, type Item } from '../gl/Stage';
 import { DAY, HOUR, MIN, addDays, fmtDay, fmtRelativeDay, fmtTime, startOfDay } from '../lib/date';
 import { hourOf } from '../light';
-import { byTime, stats } from '../lib/insights';
+import { byTime, nthOfDay, stats } from '../lib/insights';
 import { detailText } from '../lib/report';
 import { buzz, useStore } from '../store';
 import { R, useTheme } from '../theme';
@@ -69,7 +69,9 @@ export function Home({ draft, isNew, setDraft, focus, setFocus, pulse, onEdit, o
   const s = useMemo(() => stats(entries, range, now, shift), [entries, range, now, shift]);
   const step = (d: number) => { const i = list.findIndex((e) => e.id === cur?.id) + d; if (list[i]) { buzz('tick'); setFocus(list[i]!.id); } };
   const info = shapeOf(draft?.shape ?? cur?.shape ?? 4), isLast = cur?.id === last?.id;
-  const detail = cur ? [isLast ? `${fmtRelativeDay(cur.at, now)} ${fmtTime(cur.at)}` : '', detailText(cur), cur.note].filter(Boolean).join('、') : '';
+  // 1日に2回以上あった日だけ、何回目かを添える
+  const nth = cur ? nthOfDay(list, cur) : null, ago0 = ago === 0 ? '今日' : ago === 1 ? '昨日' : 'この日', times = nth ? `${ago0} ${nth.n}回目` : '';
+  const detail = cur ? [isLast ? (times ? fmtTime(cur.at) : `${fmtRelativeDay(cur.at, now)} ${fmtTime(cur.at)}`) : '', detailText(cur), cur.note].filter(Boolean).join('、') : '';
 
   // 空もガラスも、見ている記録の時刻の光になる
   const hour = draft || cur ? hourOf((draft ?? cur!).at) : hourOf(now);
@@ -97,14 +99,15 @@ export function Home({ draft, isNew, setDraft, focus, setFocus, pulse, onEdit, o
 
       {editing ? <Fade key="edit" rise={40} style={{ marginTop: 4 }}><Editor d={draft} set={setDraft} onDelete={isNew ? undefined : onDelete} /></Fade> : cur && (
         <Fade key="view" rise={40} style={{ gap: 20 }}>
-          <Tap onPress={() => onEdit(cur)} dim={0.6} accessibilityLabel={`${fmtRelativeDay(cur.at, now)} ${fmtTime(cur.at)}、${info.name}。編集`} accessibilityHint="左右の矢印で、前後の記録に移ります"
+          <Tap onPress={() => onEdit(cur)} dim={0.6} accessibilityLabel={`${fmtRelativeDay(cur.at, now)} ${fmtTime(cur.at)}、${times ? `${times}、` : ''}${info.name}。編集`} accessibilityHint="左右の矢印で、前後の記録に移ります"
             accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }, { name: 'activate' }]} onAccessibilityAction={(e) => (e.nativeEvent.actionName === 'activate' ? onEdit(cur) : step(e.nativeEvent.actionName === 'increment' ? 1 : -1))}
             {...(Platform.OS === 'web' ? ({ onKeyDown: (e: { key: string }) => { if (e.key === 'ArrowLeft') step(-1); if (e.key === 'ArrowRight') step(1); } } as object) : {})}
             style={{ alignSelf: 'center', alignItems: 'center', maxWidth: '100%', minHeight: 50, paddingHorizontal: 20, borderRadius: 25, marginTop: 2 }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><T k="title3">{info.name}</T><Icon name="edit" color={t.tint} size={17} /></View>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><T k="title3">{info.name}</T>{!!times && <View style={{ backgroundColor: t.band, borderRadius: 11, paddingHorizontal: 9, paddingVertical: 2 }}><T k="foot" b c={t.deep}>{times}</T></View>}<Icon name="edit" color={t.tint} size={17} /></View>
             <T k="sub" c={t.label2} numberOfLines={1}>{detail || ' '}</T>
           </Tap>
           {saveFailed && <T k="sub" c={t.red} accessibilityRole="alert">保存できませんでした。空き容量を確認して、アプリを開き直してください。</T>}
+          <Care entries={list} now={now} />
           <View style={{ backgroundColor: t.card, borderRadius: R, padding: 16, gap: 12 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
               <View style={{ flex: 1 }}><Num parts={range === 7 ? [[`${s.count}`, '回']] : [[s.perWeek.toFixed(1), '回/週']]} size={28} /><T k="foot">{spanText(range, end)}</T></View>

@@ -1,6 +1,7 @@
 import { Platform, StyleSheet, Switch, TextInput, View } from 'react-native';
-import { notice } from '../lib/insights';
-import { buzz } from '../store';
+import { loose, notice } from '../lib/insights';
+import { buzz, useStore } from '../store';
+import { DAY } from '../lib/date';
 import { useTheme } from '../theme';
 import { AMOUNTS, COLORS, FLAGS, colorOf, type Entry } from '../types';
 import { Dial } from './Dial';
@@ -11,7 +12,10 @@ import { Group, Row, Segmented, T, Tap } from './UI';
 /** 形だけ合わせれば終わり。下の項目は、書きたい人だけのもの */
 export function Editor({ d, set, onDelete }: { d: Entry; set: (p: Partial<Entry>) => void; onDelete?: () => void }) {
   const t = useTheme();
+  const { entries, now } = useStore();
   const warn = notice(d);
+  // いま書いている1回も入れて数える
+  const end = Math.max(now, d.at), soft = d.shape >= 6 && end - d.at < DAY ? loose([...entries.filter((e) => e.id !== d.id), d], end) : null;
   return (
     <View style={{ gap: 24 }}>
       <View style={{ paddingHorizontal: 8 }}><Dial value={d.shape} onChange={(shape) => set({ shape })} /></View>
@@ -38,6 +42,11 @@ export function Editor({ d, set, onDelete }: { d: Entry; set: (p: Partial<Entry>
       {warn && (
         <View accessibilityRole="alert" style={{ flexDirection: 'row', gap: 12, paddingHorizontal: 16 }}>
           <Icon name="alert" color={t.red} /><View style={{ flex: 1, gap: 4 }}><T k="sub">{warn}</T><T k="foot">これは診断ではありません。</T></View>
+        </View>
+      )}
+      {soft && (
+        <View accessibilityRole="alert" style={{ flexDirection: 'row', gap: 12, paddingHorizontal: 16 }}>
+          <Icon name="alert" color={soft.care ? t.red : t.tint} /><View style={{ flex: 1, gap: 4 }}><T k="sub" b>{soft.title}</T><T k="sub">{soft.text}</T><T k="foot">これは診断ではありません。</T></View>
         </View>
       )}
       <Group title="症状">

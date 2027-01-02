@@ -83,3 +83,31 @@ export function notice(e: Pick<Entry, 'color' | 'flags'>): string | null {
     return '白っぽい便が続くときは、胆汁の流れが関係していることがあります。早めに医療機関へ相談してください。';
   return null;
 }
+
+/** その日の何回目か。1日に1回だけなら、言うことはない */
+export function nthOfDay(es: Entry[], e: Entry): { n: number; of: number } | null {
+  const day = byTime(es).filter((x) => startOfDay(x.at) === startOfDay(e.at)), i = day.findIndex((x) => x.id === e.id);
+  return day.length > 1 && i >= 0 ? { n: i + 1, of: day.length } : null;
+}
+
+/** カレンダーの1日を表す立体。2回以上なら、いちばんかたい形とやわらかい形を時刻の順に出し、体調の幅を隠さない */
+export function faces(day: Entry[]): Entry[] {
+  if (day.length < 3) return byTime(day);
+  const s = byTime(day).sort((a, b) => a.shape - b.shape);
+  return byTime([s[0]!, s[s.length - 1]!]);
+}
+
+/**
+ * ゆるい便(形6・7)が重なったときの案内。診断はしない。
+ * 1日3回以上はWHOの下痢の目安。1日6回以上、または2日を超えて続くときに相談をすすめるのはNIDDK(米国)の成人の目安。
+ * 夜をまたいでも数えられるよう、日付ではなく直近24時間で見る。
+ */
+export function loose(es: Entry[], now: number): { care: boolean; title: string; text: string } | null {
+  const inDay = (d: number) => es.filter((e) => e.shape >= 6 && e.at <= now - d * DAY && e.at > now - (d + 1) * DAY).length;
+  const n = inDay(0), lasting = inDay(1) > 0 && inDay(2) > 0;
+  if (n < 3) return null;
+  const title = `この24時間で、ゆるい便が${n}回ありました。`;
+  if (n >= 6 || lasting)
+    return { care: true, title, text: `${n >= 6 ? '回数が多いため' : '2日を超えて続いているため'}、早めに医療機関へ相談してください。経口補水液などで、こまめに水分を。水分がとれない、尿がほとんど出ない、ぼんやりするときは、すぐに受診を。` };
+  return { care: false, title, text: '経口補水液などで、こまめに水分をとってください。2日を超えて続くとき、高い熱や強い腹痛、ひどいのどの渇きがあるときは、医療機関へ。高齢の方、妊娠中の方、持病のある方は、早めに相談を。' };
+}

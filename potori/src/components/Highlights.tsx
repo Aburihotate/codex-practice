@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { View } from 'react-native';
 import { DAY, fmtRelativeDay } from '../lib/date';
-import { notice, stats, trend, usualHour } from '../lib/insights';
+import { loose, notice, stats, trend, usualHour } from '../lib/insights';
 import { R, useTheme } from '../theme';
 import type { Entry } from '../types';
 import { Dial24 } from './Dial24';
@@ -9,6 +9,11 @@ import { Icon } from './Icon';
 import type { IconProps } from './icons';
 import { Num, T } from './UI';
 
+/** ゆるい便が重なった日の案内。いま必要なことなので、グラフより上に出す。ふだんは何も出さない */
+export function Care({ entries, now }: { entries: Entry[]; now: number }) {
+  const t = useTheme(), c = loose(entries, now);
+  return c && <Card icon="alert" title={c.care ? '相談の目安' : '水分をとりましょう'} color={c.care ? t.red : undefined} text={c.title}><T k="sub" c={t.label2}>{c.text}</T><T k="foot" c={t.label2}>これは診断ではありません。</T></Card>;
+}
 /** 直近4週間の記録から言えることだけを、文にする */
 export function Highlights({ entries, now }: { entries: Entry[]; now: number }) {
   const t = useTheme();
